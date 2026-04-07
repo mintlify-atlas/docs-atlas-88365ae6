@@ -1,0 +1,146 @@
+---
+title: "Lighttable"
+description: "The lighttable is darktable's main image browser and organizer. Browse your entire photo library, rate and color-label images, build collections, and manage your workflow before entering the darkroom."
+---
+
+The lighttable is the first view you see when darktable opens. It displays a grid of image thumbnails from your current collection and gives you the tools to sort, filter, label, and organize your work. All non-destructive edits and metadata changes made in the lighttable are stored in darktable's database; your original files are never modified.
+
+## Layouts
+
+The lighttable has three layouts, switchable from the toolbar at the top of the center panel.
+
+### Zoomable lighttable
+
+The default layout. The thumbnail grid fills the center area, and you can scroll and zoom freely using the mouse wheel. Thumbnails scale up as you zoom in, letting you inspect details without entering the darkroom.
+
+### File manager
+
+A fixed-grid layout with a configurable number of columns. Thumbnails are the same size and arranged in rows. This layout is more useful when you want a predictable, uniform grid — for example, when culling a large shoot.
+
+### Culling mode
+
+Displays a small number of images side by side at high zoom for direct comparison. Two culling modes are available:
+
+- **Fixed** — you choose exactly how many images appear at once (1–6).
+- **Dynamic** — the number of images displayed matches the size of your current selection.
+
+Culling mode is ideal for choosing between near-duplicate shots. The filmstrip panel along the bottom lets you navigate through the collection while keeping the culled set visible.
+
+## Thumbnail overlays
+
+Each thumbnail in the lighttable displays contextual overlays:
+
+- **Star rating** — shown at the bottom of the thumbnail (0–5 stars)
+- **Color label** — a colored dot or border (red, yellow, green, blue, or purple)
+- **Edit indicator** — shows whether the image has been processed in the darkroom
+- **Group indicator** — shown when an image belongs to a group of virtual copies
+- **Focus peaking** — an optional overlay that highlights in-focus areas
+
+Overlays can be configured to appear always, on hover, or only when the thumbnail is selected.
+
+## Star ratings
+
+Star ratings let you express editorial judgment on a scale from 0 to 5. You can also mark an image as **rejected** (displayed as an X).
+
+| Rating | Meaning |
+|--------|---------|
+| 0 | Unrated |
+| 1–5 | Progressive quality scale |
+| Rejected | Hidden from most collection filters |
+
+**Keyboard shortcuts** — with one or more images selected:
+
+```text
+0–5       Set star rating (0 = unrated)
+r         Toggle rejected flag
+```
+
+You can also click the stars directly on the thumbnail overlay.
+
+## Color labels
+
+Color labels are free-form organizational markers. Darktable provides five: red, yellow, green, blue, and purple. The meaning of each is up to you — a common convention is:
+
+- **Red** — needs work
+- **Yellow** — under review
+- **Green** — approved/final
+
+**Keyboard shortcuts:**
+
+```text
+F1        Red
+F2        Yellow
+F3        Green
+F4        Blue
+F5        Purple
+```
+
+## Collections and filtering
+
+A **collection** is the set of images currently displayed in the lighttable. The **collections filter** panel (left panel, top) controls which images are in the collection. You can filter by:
+
+- Film roll or folder
+- Date and time (day, month, or range)
+- Camera model
+- Lens
+- Star rating
+- Color label
+- Tags
+- GPS location
+- Metadata fields (title, description, creator, copyright)
+
+Multiple filter rules can be combined with AND or OR logic. The **recently used collections** panel below the filter lets you recall the last several filter configurations with a single click.
+
+<Tip>
+  The collections filter supports up to 10 simultaneous rules. Use this to build precise views — for example, "camera = Sony A7 IV AND rating >= 3 AND color label = green".
+</Tip>
+
+## Virtual copies (duplicates)
+
+A **virtual copy** (called a duplicate in darktable's interface) is an additional independent edit of the same source file. The original RAW file is shared; only the processing history and metadata are separate.
+
+Use virtual copies to:
+
+- Try two different processing approaches side by side
+- Produce both a color and a black-and-white version of the same image
+- Store a "before" snapshot as a permanent reference
+
+To create a virtual copy, right-click any thumbnail and choose **duplicate**. All virtual copies of an image share the same physical file but behave as entirely independent images in the database.
+
+## Thumbnail cache
+
+Darktable generates its own thumbnail cache using its full pixel pipeline (including all your darkroom edits). These thumbnails are stored in `~/.cache/darktable/` and are separate from any JPEG preview embedded in the RAW file by the camera.
+
+When you first import images, darktable generates low-resolution previews immediately and higher-resolution thumbnails in the background. The thumbnail you see in the lighttable reflects your current darkroom edits, not the camera's original JPEG.
+
+<Note>
+  If a thumbnail looks very different from what you expect, darktable may not have finished generating the processed preview yet. You can force a regeneration from **right-click → refresh thumbnail**.
+</Note>
+
+## Panels
+
+The lighttable arranges its tools into side panels:
+
+| Panel | Location | Contents |
+|-------|----------|----------|
+| Collections filter | Left, top | Filter rules to define the current collection |
+| Recently used collections | Left, middle | Quick access to recent filter configurations |
+| Image information | Left, bottom | EXIF data (camera, lens, shutter speed, aperture, ISO) |
+| Metadata | Right, top | Editable fields: title, description, creator, copyright |
+| Color labels | Right, middle | Color-label assignment buttons |
+| Tagging | Right, middle | Tag assignment and management |
+| Export | Right, bottom | Export selected images to disk or external services |
+
+Panels can be collapsed individually by clicking their header, and the entire left or right panel column can be hidden with **Ctrl+L** / **Ctrl+R** or by dragging the panel edge.
+
+<CardGroup cols={3}>
+  <Card title="Importing images" icon="file-import" href="/workflow/importing">
+    Bring photos from a card reader, camera, or folder into darktable's library.
+  </Card>
+  <Card title="Collections" icon="folder-open" href="/workflow/collections">
+    Build and manage collections to filter and organise your library.
+  </Card>
+  <Card title="Darkroom" icon="circle-half-stroke" href="/views/darkroom">
+    Open an image for non-destructive RAW development.
+  </Card>
+</CardGroup>

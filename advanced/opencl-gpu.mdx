@@ -1,0 +1,102 @@
+---
+title: "OpenCL GPU acceleration"
+description: "Speed up darktable's pixel pipeline by offloading computation to your GPU using OpenCL."
+---
+
+darktable's pixel pipeline runs a chain of image-processing modules for every edit. OpenCL lets darktable offload that work to your GPU, which is often 5–20× faster than the CPU for large images or complex module stacks.
+
+## How it works
+
+When OpenCL is enabled, darktable compiles its processing kernels for your GPU at startup and routes pixel-pipeline work through the device. If any step fails — unsupported operation, out-of-memory, driver bug — darktable silently falls back to the CPU for that tile or module, so you always get a correct result.
+
+For images that exceed available GPU VRAM, darktable automatically **tiles** the image into smaller chunks, processes each chunk on the GPU, and reassembles the result. You do not need to configure this manually.
+
+## Requirements
+
+- OpenCL 1.2 or later compatible GPU
+- A supported, up-to-date GPU driver installed on your system
+- darktable built with OpenCL support (all official packages include it)
+
+<Warning>
+Some AMD GPU driver versions have known compatibility issues with specific darktable modules. darktable maintains an internal blacklist of driver versions that are automatically disabled at startup. If your AMD GPU is blacklisted, darktable falls back to CPU automatically. Check `darktable -d opencl` output to confirm your driver status.
+</Warning>
+
+## Enable or disable OpenCL
+
+Open **Preferences > Processing > OpenCL GPU acceleration** and toggle **Enable OpenCL**. The change takes effect immediately without restarting darktable.
+
+darktable auto-detects all available OpenCL devices at startup and lists them in the same preferences section. You can enable or disable individual devices if you have more than one GPU.
+
+## GPU setup notes
+
+<Tabs>
+  <Tab title="NVIDIA">
+    NVIDIA GPUs generally have the most reliable OpenCL support in darktable.
+
+    - Install the proprietary NVIDIA driver (version 520 or later recommended)
+    - No additional OpenCL runtime is needed — the driver ships `libOpenCL.so`
+    - For Turing (RTX 20xx) and later GPUs, the CUDA-based OpenCL implementation offers the best performance
+
+    Verify detection at startup:
+
+    ```bash
+    darktable -d opencl 2>&1 | grep -i nvidia
+    ```
+  </Tab>
+  <Tab title="AMD">
+    AMD OpenCL support quality varies by driver version and GPU generation.
+
+    - **Linux**: Use the AMDGPU-PRO driver or ROCm OpenCL (`rocm-opencl-runtime`) rather than the default Mesa OpenCL
+    - **Windows**: The standard Adrenalin driver includes OpenCL support
+    - Some older GCN-generation cards have driver bugs that cause incorrect output in certain modules; if you see rendering artifacts, try disabling OpenCL
+
+    <Note>
+    darktable's blacklist covers known-bad AMD driver versions. If your driver is blacklisted, upgrade to a newer driver version first.
+    </Note>
+  </Tab>
+  <Tab title="Intel">
+    Intel integrated and discrete GPUs are supported via the Intel OpenCL runtime.
+
+    - **Linux**: Install `intel-opencl-icd` (part of Intel's compute-runtime package)
+    - **Windows**: Intel OpenCL is included with the graphics driver
+    - Integrated graphics (UHD/Iris Xe) have limited VRAM; darktable tiles aggressively, which adds overhead on very large images
+    - Intel Arc discrete GPUs generally perform well and are fully supported
+  </Tab>
+</Tabs>
+
+## Multiple GPUs
+
+If your system has more than one OpenCL-capable GPU, darktable lists all detected devices in **Preferences > Processing > OpenCL GPU acceleration**. You can enable multiple devices simultaneously; darktable schedules work across them automatically.
+
+## Command-line flags
+
+Force CPU mode for a single session (useful for debugging or benchmarking):
+
+```bash
+darktable --disable-opencl
+```
+
+Print verbose OpenCL diagnostic output, including device detection, kernel compilation, and per-operation timing:
+
+```bash
+darktable -d opencl
+```
+
+## Memory management
+
+darktable reserves a headroom of GPU VRAM (default: 600 MB) to avoid running out of memory during complex operations. You can adjust this value in **Preferences > Processing > OpenCL GPU acceleration > GPU memory headroom**.
+
+If a module's working set exceeds available VRAM minus the headroom, darktable tiles the image automatically. Tiling adds a small performance penalty but produces identical output.
+
+## Troubleshooting
+
+| Symptom | Likely cause | Action |
+|---------|-------------|--------|
+| No GPU listed in preferences | Driver not installed or OpenCL not available | Install OpenCL ICD for your GPU vendor |
+| GPU listed but disabled | Driver version is blacklisted | Upgrade your GPU driver |
+| Correct result but slow | Image too large for VRAM; heavy tiling | Increase GPU VRAM headroom or use a GPU with more VRAM |
+| Incorrect colors or artifacts | Driver bug in a specific module | Disable OpenCL, file a bug report with `-d opencl` log |
+
+<Tip>
+Run `darktable -d opencl` and check the log for lines beginning with `[opencl]` to diagnose any device or kernel compilation problems.
+</Tip>

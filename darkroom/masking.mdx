@@ -1,0 +1,167 @@
+---
+title: "Masking and blending"
+description: "Apply any processing module selectively to specific parts of an image using drawn shapes, parametric pixel selection, or a combination of both."
+---
+
+Every darktable processing module can be limited to a region or a set of pixels through its **masking and blending** controls. You access these by clicking the **blend** button (overlapping circles icon) at the bottom of any module. When blending is enabled, the module's output is composited back into the pipeline using a mask that controls how strongly the module affects each pixel.
+
+## Mask types
+
+darktable provides two fundamental mask types that you can use independently or combine.
+
+### Parametric masks
+
+A parametric mask selects pixels based on their channel values in the input image. For each channel you can define an inclusion range with a soft falloff on both sides.
+
+The available channels depend on the module's blending colour space:
+
+| Blend colour space | Available channels |
+|--------------------|--------------------|
+| RAW | R, G, B |
+| RGB (scene) | R, G, B, H, S, V, Jz, Cz, Hz |
+| RGB (display) | R, G, B, H, S, L |
+| Lab | L, a, b, C, h |
+
+Each channel control shows a histogram of the input pixel distribution. Drag the triangular handles inward to define the opaque zone; the shaded regions outside the handles are the feathered transitions. Invert any channel with the arrow button on the right.
+
+<Note>
+  The **mask refinement** section below the channel controls lets you smooth, blur, contract, or expand the combined parametric mask using morphological operations and a guided filter. This is particularly useful when a parametric selection has noisy or jagged edges.
+</Note>
+
+### Drawn masks
+
+A drawn mask uses geometric shapes that you paint directly on the image. Click the **drawn mask** icon in the blend bar to activate it, then select a shape tool from the row of shape buttons.
+
+#### Available shapes
+
+<AccordionGroup>
+  <Accordion title="Circle">
+    A circular region with a hard inner boundary and a soft feathered outer boundary. Drag from the centre to place it; use the handles to resize and adjust the feather radius.
+  </Accordion>
+
+  <Accordion title="Ellipse">
+    An elliptical region. After placing, you can rotate it and independently adjust the feather size. Ellipses support a **proportional feather** mode in which the feather width scales with the ellipse size.
+  </Accordion>
+
+  <Accordion title="Path">
+    A freeform closed polygon defined by Bezier anchor points. Click to add points; click and drag to create curved segments. Close the path by clicking the first point. Each anchor has independent feather handles.
+  </Accordion>
+
+  <Accordion title="Brush">
+    Paint an arbitrary region freehand. Scroll the mouse wheel while painting to change brush size. The brush stroke is stored as a path and can be edited after the fact by switching to the edit mode.
+  </Accordion>
+
+  <Accordion title="Gradient">
+    A linear gradient from fully opaque to fully transparent. Drag to set the direction. A second handle controls the transition width. Use this for balancing sky and foreground exposure when the `graduated ND` module's built-in gradient is not flexible enough.
+  </Accordion>
+</AccordionGroup>
+
+## Adding an ellipse mask to a module
+
+<Steps>
+  <Step title="Open the blend controls">
+    In the darkroom, expand the module you want to mask (for example, `exposure`). Click the **blend** button at the bottom of the module panel. The blend overlay appears at the bottom of the module.
+  </Step>
+
+  <Step title="Select drawn mask mode">
+    In the blend bar, click the **drawn mask** icon (pencil with shapes). A row of shape buttons appears below it.
+  </Step>
+
+  <Step title="Draw the ellipse">
+    Click the **ellipse** button. Your cursor changes to a crosshair. Click and drag on the image to place the ellipse at the desired position and size. Release to confirm.
+  </Step>
+
+  <Step title="Adjust feathering">
+    The ellipse has two rings: the inner ring is the fully opaque boundary and the outer ring is the fully transparent edge. Drag the outer ring to set the feather width, creating a smooth transition between the masked and unmasked regions.
+  </Step>
+
+  <Step title="Refine with the mask display">
+    Press **Alt+M** (or the **mask display** button in the header) to overlay the mask in red over the preview image. White areas inside the ellipse are fully affected by the module; darker areas outside it are unaffected. Adjust the ellipse handles as needed.
+  </Step>
+
+  <Step title="Set the blend mode and opacity">
+    In the blend bar, choose a **blend mode** from the dropdown (for most adjustments, leave it at **normal**) and set the **opacity** slider to control the overall strength of the module within the mask.
+  </Step>
+</Steps>
+
+## Combining masks
+
+When you enable both a drawn mask and a parametric mask, darktable combines them using the selected **combination operator**:
+
+| Operator | Result |
+|----------|--------|
+| **AND** | Pixel is selected only if both the drawn mask and the parametric mask include it. Use to restrict a shape to specific colours or tones. |
+| **OR** | Pixel is selected if either mask includes it. Expands the selection. |
+| **XOR** | Pixel is selected if exactly one of the two masks includes it (not both). Creates a "ring" or exclusion zone. |
+| **AND NOT** | Pixel is selected by the drawn mask but excluded if the parametric mask also selects it. Use to punch a hole in a drawn shape based on colour. |
+
+The combination operator selector appears in the blend controls between the drawn mask and parametric mask sections.
+
+You can also combine multiple drawn shapes within the drawn mask layer. Each additional shape has its own **combination mode** (add, subtract, intersect, exclude) selectable when it is selected in the shapes list.
+
+## Blend modes
+
+The blend mode controls how the module's processed output is mixed back with its input. darktable supports the full set of compositing blend modes drawn from `blend.h`:
+
+<AccordionGroup>
+  <Accordion title="Normal blend modes">
+    | Mode | Behaviour |
+    |------|-----------|
+    | **Normal** | Linearly mixes input and output by the mask opacity. The standard mode for all tonal and colour adjustments. |
+    | **Bounded** | Same as normal but clamps the result to [0, 1]. Use with display-referred modules to prevent values from escaping the valid range. |
+  </Accordion>
+
+  <Accordion title="Lightness blend modes">
+    | Mode | Behaviour |
+    |------|-----------|
+    | **Lighten** | Keeps only pixels where the module's output is lighter than the input. |
+    | **Darken** | Keeps only pixels where the module's output is darker than the input. |
+    | **Multiply** | Multiplies input and output values. Darkens the image; neutral colour is white. |
+    | **Screen** | Inverted multiply. Brightens the image; neutral colour is black. |
+    | **Overlay** | Multiply in shadows, screen in highlights. Increases contrast. |
+    | **Soft light** | Gentle contrast increase with a more natural look than overlay. |
+    | **Hard light** | Steep contrast increase. |
+    | **Vivid light** | Burns or dodges by adjusting contrast. |
+    | **Linear light** | Burns or dodges by adjusting exposure. |
+    | **Pin light** | Replaces colours depending on the blend layer brightness. |
+  </Accordion>
+
+  <Accordion title="Colour blend modes">
+    | Mode | Behaviour |
+    |------|-----------|
+    | **Hue** | Applies the module's hue with the input's saturation and luminance. |
+    | **Saturation** | Applies the module's saturation with the input's hue and luminance. |
+    | **Color** | Applies the module's hue and saturation with the input's luminance. Use for colourising. |
+    | **Lightness** | Applies the module's luminance with the input's hue and saturation. |
+    | **Chromaticity** | Applies the module's chroma (saturation × hue) with the input's luminance. |
+  </Accordion>
+
+  <Accordion title="Channel blend modes">
+    Individual channel blend modes (`RGB R`, `RGB G`, `RGB B`, `Lab L`, `Lab A`, `Lab B`) apply the module's output to only that channel, leaving the others unchanged. These are useful for targeted channel corrections.
+  </Accordion>
+</AccordionGroup>
+
+## Feathering and edge refinement
+
+Smooth mask transitions are critical for natural-looking selective edits. darktable provides several tools for this:
+
+- **Shape feather** — every drawn shape has a per-shape feather radius that creates a gradient from opaque to transparent at the boundary.
+- **Mask blur** — a Gaussian blur applied to the final combined mask. Found in the **mask refinement** section of the parametric mask controls. Smooths all edges uniformly.
+- **Guided filter** — a detail-preserving edge-aware refinement filter that aligns the mask edge to underlying image contours. Useful when masking objects with clean silhouettes.
+- **Mask contrast** — increases the steepness of the mask falloff, effectively making soft transitions sharper.
+- **Erosion / dilation** — morphological operators that shrink or grow the mask. Useful for pulling the mask edge slightly away from or into an object boundary.
+
+<Warning>
+  Heavy mask blur can bleed the effect over edges. Prefer the guided filter when the subject has a clean outline — it respects image edges and produces a more natural result than a simple Gaussian blur.
+</Warning>
+
+## Mask manager
+
+The **mask manager** panel (left panel in the darkroom, **masks** tab) lists all shapes used across all modules in the current image. From here you can:
+
+- Select and edit any shape across any module without opening that module's panel.
+- See which modules reference each shape.
+- Delete unused shapes.
+- Group shapes for simultaneous editing.
+
+Shapes can be **shared** between modules: draw a shape in one module, then reference the same shape in another. Editing the shared shape updates all modules that use it simultaneously.

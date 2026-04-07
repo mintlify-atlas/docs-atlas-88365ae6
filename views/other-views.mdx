@@ -1,0 +1,131 @@
+---
+title: "Other views"
+description: "darktable includes three additional views beyond the lighttable, darkroom, and map: Print for physical output, Slideshow for full-screen presentation, and Tethering for live camera control."
+---
+
+## Print view
+
+The print view sends images directly to a printer using the CUPS printing system. It provides paper size selection, margin control, multi-image layout, and full ICC-based color management for accurate physical output.
+
+<Warning>
+  The print view is only available on Linux and macOS where CUPS is available. It is not currently implemented on Windows.
+</Warning>
+
+### Setting up a print job
+
+<Steps>
+  <Step title="Select images in the lighttable">
+    Select one or more images. The print view operates on your selection. A single selected image fills the print area; multiple images can be arranged in a multi-image layout.
+  </Step>
+  <Step title="Enter the print view">
+    Click **print** in the view toolbar at the top of the darktable window.
+  </Step>
+  <Step title="Choose your printer and paper">
+    The **print settings** panel on the right lists all CUPS-registered printers. Select your printer, then choose the paper size and orientation (portrait or landscape). Supported paper sizes come from the printer's PPD file.
+  </Step>
+  <Step title="Set margins and image position">
+    Margins are configured per-side (top, bottom, left, right) in millimetres, centimetres, or inches. The image box in the canvas preview updates in real time. Use the lock icon to constrain all margins to the same value.
+  </Step>
+  <Step title="Configure color management">
+    Select the **printer profile** — the ICC profile that describes how your printer reproduces color on the selected paper/ink combination. Set the **rendering intent** (perceptual, relative colorimetric, saturation, or absolute colorimetric). Check **black point compensation** to improve shadow rendering on most inkjet printers.
+  </Step>
+  <Step title="Soft proof before printing">
+    Enable soft proofing from the darkroom before you print: the darkroom's **soft proof** toggle (visible in the center top toolbar) simulates how the image will look on paper given the selected printer profile. Adjust your darkroom edits until the soft-proofed version is acceptable.
+  </Step>
+  <Step title="Print">
+    Click **print** in the print settings panel. darktable renders the image at the full resolution required for the print dimensions and sends it to the CUPS spooler.
+  </Step>
+</Steps>
+
+### Multi-image layouts
+
+You can drag images from the filmstrip at the bottom of the print view onto individual boxes in a multi-image layout. The print canvas supports snapping to a configurable grid. To add more image boxes, configure the layout in the **print settings** panel.
+
+### Applying a style at print time
+
+The **style** dropdown in the print settings panel applies a named darktable style on top of your current darkroom edits at print time. This is useful for adding a printer-specific contrast or saturation adjustment without modifying the image's stored history.
+
+---
+
+## Slideshow view
+
+The slideshow view presents your current collection as a full-screen image display. All panels are hidden; the only interface is keyboard control.
+
+### Entering slideshow
+
+Select the images you want to include (or set a collection filter in the lighttable), then click **slideshow** in the view toolbar. Darktable uses your current collection as the slide sequence. If a single image is selected, the slideshow starts from that image; otherwise it starts from the current lighttable scroll offset.
+
+### Rendering quality
+
+Slideshow renders each image through darktable's full pixel pipeline at screen resolution, the same way the darkroom and lighttable do. This means color management and all of your darkroom edits are applied — you are not viewing camera JPEGs.
+
+darktable pre-renders adjacent slides (two ahead and two behind the current image) in the background so transitions are smooth.
+
+### Controls
+
+```text
+Space / Right arrow    Advance to the next image
+Left arrow             Go back to the previous image
++                      Increase auto-advance delay by 1 second
+-                      Decrease auto-advance delay by 1 second
+Space (after advance)  Toggle auto-advance on/off
+Escape                 Exit slideshow and return to lighttable
+```
+
+Auto-advance timing is configurable between 1 and 60 seconds and is stored in darktable's preferences as `slideshow_delay`.
+
+### Auto-advance
+
+Pressing **space** while already viewing an image toggles automatic advancement. When active, darktable waits for the current slide to finish rendering, then advances after the configured delay. The cursor is hidden automatically a few seconds after the last mouse movement.
+
+---
+
+## Tethering view
+
+The tethering view lets you control a connected camera directly from darktable. You can trigger the shutter, monitor a live view feed, and have each captured image imported into darktable and displayed immediately.
+
+<Warning>
+  Tethering requires **libgphoto2** to be installed. Most distributions include it as a package. If your camera does not appear in the tethering view, check that libgphoto2 supports your camera model at [gphoto.org/proj/libgphoto2/support.php](http://gphoto.org/proj/libgphoto2/support.php).
+</Warning>
+
+### Connecting a camera
+
+<Steps>
+  <Step title="Connect the camera via USB">
+    Plug in the camera and turn it on. Set the camera to its PTP or "tether" mode if it has one (see your camera manual).
+  </Step>
+  <Step title="Enter the tethering view">
+    Click **tethering** in the view toolbar. darktable calls libgphoto2 to detect connected cameras. The detected camera name appears in the **camera** panel on the left.
+  </Step>
+  <Step title="Start a session">
+    The **session** panel lets you set a job code (a name prefix for the session). Images captured in this session are imported into a new film roll named after the job code.
+  </Step>
+</Steps>
+
+### Capturing images
+
+Click **capture** in the camera panel to trigger the shutter remotely. The camera captures the image and transfers it to darktable. The image is imported, added to the current session film roll, and displayed in the center canvas immediately.
+
+The filmstrip at the bottom shows all images from the current session. You can click any filmstrip thumbnail to review it in the main canvas.
+
+### Live view
+
+If your camera supports live view (DSLR or mirrorless in LiveView/LV mode), the **live view** panel provides:
+
+- A streaming preview of the camera's sensor output rendered in the center canvas
+- Zoom into the live view image for focus checking
+- Focus control buttons (near, nearer, far, farther) if the camera exposes remote focus via gphoto2
+- Flip controls (horizontal, vertical) to match your monitor orientation
+- Optional guide line overlays (rule of thirds, golden ratio, etc.) rendered over the live view
+
+<Note>
+  Live view renders at a reduced resolution and frame rate determined by the camera. It is suitable for composition and focus checking, but is not a high-fidelity preview of the final image.
+</Note>
+
+### Shooting settings
+
+The **camera settings** panel exposes the camera's shooting parameters via libgphoto2, including shutter speed, aperture, ISO, and exposure mode, if supported by your camera model. Changes take effect immediately on the camera.
+
+### Session management
+
+Each tethering session creates a film roll in darktable's library. You can create multiple sessions in one shooting day (for example, one per subject or location) by changing the job code between sessions. All session images are immediately available in the lighttable when you return to it.

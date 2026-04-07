@@ -1,0 +1,187 @@
+---
+title: "Architecture overview"
+description: "An overview of darktable's internal structure: source directories, the pixel pipeline, plugin system, and database design."
+---
+
+darktable is written primarily in C, with C++ used for RawSpeed (the raw decoding library) and the Exiv2 metadata integration. Lua provides the scripting layer exposed to users and plugin authors.
+
+## High-level layer diagram
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                        Views                            │
+│  lighttable · darkroom · map · print · slideshow ·      │
+│  tethering                        (src/views/)          │
+├──────────────────────────┬──────────────────────────────┤
+│         GUI              │         Libs (panels)         │
+│  GTK windows, accel,     │  collections, export,        │
+│  theme            (gui/) │  histogram, import  (libs/)  │
+├──────────────────────────┴──────────────────────────────┤
+│                    Pixel pipeline                        │
+│  fixed-order iop chain · masks · blending               │
+│                                         (src/develop/)  │
+├─────────────────────────────────────────────────────────┤
+│            Image processing modules (iop)               │
+│  100+ modules: exposure, denoise, color grading, …      │
+│                                            (src/iop/)   │
+├───────────────────────┬─────────────────────────────────┤
+│      Image I/O        │         AI backend               │
+│  JPEG, TIFF, RAW,     │  ONNX Runtime inference         │
+│  EXR, AVIF, JXL, …   │                    (src/ai/)    │
+│         (src/imageio/)│                                 │
+├───────────────────────┴─────────────────────────────────┤
+│                    Common core                           │
+│  database · image cache · color management · OpenCL     │
+│  utilities                            (src/common/)     │
+├─────────────────────────────────────────────────────────┤
+│              OpenCL kernels   (data/kernels/)            │
+└─────────────────────────────────────────────────────────┘
+```
+
+## Source directories
+
+<AccordionGroup>
+  <Accordion title="src/common/ — core utilities">
+    Foundation layer used by everything else. Includes:
+
+    - **Database** (`darktable.db` via SQLite) — stores the image library, edit history, tags, styles, and presets.
+    - **Image cache** — LRU cache for decoded pixel buffers.
+    - **Color management** — Little CMS 2 integration, ICC profile handling.
+    - **OpenCL subsystem** — device detection, kernel compilation, buffer management.
+    - **Metadata and EXIF** — Exiv2 bridge for reading and writing image metadata.
+    - **Control thread** — job queue and background task scheduling.
+  </Accordion>
+
+  <Accordion title="src/develop/ — pixel pipeline and module framework">
+    The darkroom engine. Key components:
+
+    - **`develop.c`** — pipeline state machine; manages the ordered chain of active modules.
+    - **`imageop.c`** — `dt_iop_module_t` struct definition and lifecycle (init, commit_params, process, cleanup).
+    - **`iop_order.c`** — canonical ordering of modules in the pipeline.
+    - **Masks** — parametric and drawn masks, combining with blending modes.
+    - **Blending** — compositing active-module output with the original layer.
+
+    The pipeline processes images in fixed order: each module receives the pixel buffer from the previous one, applies its transform, and passes the result forward. Modules can run on CPU (C/OpenMP) or GPU (OpenCL kernel).
+  </Accordion>
+
+  <Accordion title="src/iop/ — image processing modules">
+    Over 100 individual `.c` files, one per processing module. Examples:
+
+    | File | Module |
+    | ---- | ------ |
+    | `exposure.c` | Exposure correction |
+    | `colorbalancergb.c` | Color balance RGB |
+    | `denoise_profiled.c` | Profiled denoising |
+    | `sharpen.c` | Sharpening |
+    | `lens.c` | Lens correction (Lensfun) |
+    | `clipping.c` | Crop and rotate |
+    | `filmicrgb.c` | Filmic RGB tone mapping |
+
+    Each module implements the `dt_iop_module_so_t` interface and is loaded at runtime as a shared library.
+  </Accordion>
+
+  <Accordion title="src/views/ — application views">
+    Each major workflow mode is a separate view:
+
+    | Directory | View |
+    | --------- | ---- |
+    | `lighttable.c` | Image browser and collection management |
+    | `darkroom.c` | Non-destructive raw editor |
+    | `map.c` | GPS map view (requires libosm) |
+    | `print.c` | Print layout and CUPS integration |
+    | `slideshow.c` | Fullscreen slideshow |
+    | `tethering.c` | Live camera capture (libgphoto2) |
+
+    Views are loaded dynamically and registered with the central view manager.
+  </Accordion>
+
+  <Accordion title="src/libs/ — UI panel plugins">
+    Panel widgets that appear in the left and right sidebars across views. Examples include the collections browser, image export dialog, import panel, histogram, filmstrip, and metadata editor. Like iop modules, libs are dynamically loaded at startup.
+  </Accordion>
+
+  <Accordion title="src/gui/ — GTK window management">
+    Top-level GTK application shell:
+
+    - Main window layout and header bar.
+    - Keyboard accelerator system.
+    - Theme loading (CSS-based GTK theming).
+    - Widget utilities shared across views and libs.
+  </Accordion>
+
+  <Accordion title="src/imageio/ — image format I/O">
+    Format-specific readers and writers:
+
+    - **RAW** — RawSpeed (submodule, C++) and LibRaw for broad camera support.
+    - **JPEG, PNG, TIFF** — libjpeg, libpng, LibTIFF.
+    - **Modern formats** — AVIF (libavif), HEIF (libheif), JPEG XL (libjxl), WebP.
+    - **Professional formats** — OpenEXR, JPEG 2000 (OpenJPEG).
+    - **Metadata** — XMP sidecar reading and writing via Exiv2.
+
+    Each format is a plugin implementing `dt_imageio_module_format_t`.
+  </Accordion>
+
+  <Accordion title="src/lua/ — Lua scripting bridge">
+    Exposes darktable internals to Lua 5.4 scripts. The bridge covers:
+
+    - Image attributes and metadata.
+    - Collection and database queries.
+    - Export and storage backends.
+    - Event hooks (on-image-imported, on-export-finished, etc.).
+
+    The Lua API is documented separately in the [luadocs](https://github.com/darktable-org/luadocs) repository.
+  </Accordion>
+
+  <Accordion title="src/ai/ — AI inference backend">
+    ONNX Runtime integration for AI-powered features:
+
+    - Object masks (subject and sky detection).
+    - AI-based denoising.
+    - AI upscaling.
+
+    The backend selects the best available execution provider at runtime (CPU, CUDA, ROCm, OpenVINO, DirectML, CoreML). Enabled at compile time with `-DUSE_AI=ON`.
+  </Accordion>
+
+  <Accordion title="data/kernels/ — OpenCL kernels">
+    `.cl` source files for GPU-accelerated module implementations. The OpenCL subsystem in `src/common/` compiles these at runtime for the detected GPU. Most compute-intensive modules have a parallel `.cl` kernel alongside their C implementation.
+  </Accordion>
+</AccordionGroup>
+
+## Plugin system
+
+darktable uses a runtime plugin architecture. At startup, it scans for shared libraries (`.so` on Linux, `.dylib` on macOS, `.dll` on Windows) and loads:
+
+- **iop modules** — image processing pipeline stages.
+- **views** — major workflow modes.
+- **libs** — UI panel widgets.
+- **storage backends** — export destinations (local disk, Flickr, email, etc.).
+
+Each plugin type implements a defined C interface (`dt_iop_module_so_t`, `dt_view_t`, `dt_lib_module_t`, `dt_imageio_module_storage_t`). This makes it possible to add new modules without modifying the core.
+
+## Database
+
+darktable stores everything in a SQLite database (`~/.config/darktable/library.db`):
+
+| Table area | Contents |
+| ---------- | -------- |
+| Images | File paths, timestamps, ratings, color labels |
+| Edit history | Per-image stack of module parameters (`history` table) |
+| Tags | Tag definitions and image–tag associations |
+| Styles | Named sets of history entries |
+| Presets | Per-module parameter presets |
+| Collections | Saved filter rules |
+
+<Warning>
+  Upgrading to a new darktable version may migrate the database schema. This migration is one-way — older versions of darktable cannot open a database that has been upgraded by a newer version.
+</Warning>
+
+## Pixel pipeline
+
+The darkroom pixel pipeline is a fixed-order chain of `dt_iop_module_t` instances. The order is defined in `src/develop/iop_order.c` and cannot be changed by users (though modules can be individually enabled or disabled).
+
+Processing flow for a single image:
+
+1. Raw decode (RawSpeed or LibRaw) produces a float pixel buffer.
+2. Each enabled module in order receives the buffer, applies its transform (on CPU via OpenMP, or on GPU via OpenCL), and writes the result back.
+3. The final buffer is converted to the display color space and composited with the on-screen preview.
+
+Modules communicate exclusively through the `dt_iop_module_t` struct and the pixel buffer interface — there are no direct dependencies between individual iop modules.

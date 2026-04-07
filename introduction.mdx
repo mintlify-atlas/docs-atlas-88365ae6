@@ -1,0 +1,78 @@
+---
+title: "Introduction"
+description: "darktable is an open source photography workflow application and non-destructive RAW developer — a virtual lighttable and darkroom for photographers."
+---
+
+darktable manages your digital negatives in a database, lets you view them through a zoomable lighttable, and enables you to develop RAW images non-destructively, enhance them, and export them to local or remote storage. It runs on Linux, macOS, and Windows.
+
+<Note>
+  darktable is **not** a free Adobe Lightroom replacement. It has its own workflow concepts, keyboard shortcuts, and processing philosophy. If you approach darktable expecting Lightroom behavior, you will be frustrated. Approach it on its own terms and you will find a powerful, professional tool.
+</Note>
+
+## Virtual lighttable and darkroom
+
+The name reflects the two core metaphors darktable is built around:
+
+- **Lighttable** — a traditional photographer's light table for viewing, sorting, and selecting negatives. In darktable, this is the main library view where you browse, rate, filter, tag, and organize your photo collection.
+- **Darkroom** — the room where a film photographer would develop and print negatives. In darktable, this is the per-image processing environment where you apply the full non-destructive module pipeline.
+
+All edits are stored as metadata in darktable's database and in XMP sidecar files alongside your originals. Your RAW files are never modified.
+
+## Views
+
+darktable is organized into several distinct views, each focused on a specific part of the photography workflow.
+
+<CardGroup cols={2}>
+  <Card title="Lighttable" icon="table-cells" href="/views/lighttable">
+    Browse, rate, color-label, filter, and organize your entire photo collection. Supports collections, tags, GPS metadata, and virtual copies.
+  </Card>
+  <Card title="Darkroom" icon="circle-half-stroke" href="/views/darkroom">
+    Develop individual RAW or JPEG images using a full non-destructive pixel pipeline with over 80 processing modules.
+  </Card>
+  <Card title="Map" icon="map" href="/views/map">
+    View images on an interactive world map, edit GPS coordinates, and assign locations to untagged photos.
+  </Card>
+  <Card title="Print" icon="print" href="/views/other-views">
+    Send images directly to a printer with full color management and layout control (Linux only).
+  </Card>
+  <Card title="Slideshow" icon="play" href="/views/other-views">
+    Display your selected images as a full-screen slideshow.
+  </Card>
+  <Card title="Tethering" icon="camera" href="/views/other-views">
+    Control a connected camera remotely, capture to disk, and review images immediately. Requires libgphoto2.
+  </Card>
+</CardGroup>
+
+## Key capabilities
+
+### Non-destructive RAW development
+
+darktable's darkroom processes your images through a fixed-order pixel pipeline. Every adjustment — exposure, color calibration, noise reduction, sharpening — is applied in sequence and recorded as a set of parameters, never baked into pixels. You can reset any module, compare before and after at any time, and create multiple named style snapshots of your edit history.
+
+### OpenCL GPU acceleration
+
+darktable can offload the pixel pipeline to a GPU via OpenCL. This substantially reduces rendering time for demanding modules such as `denoiseprofile`, `diffuse`, `toneequal`, and `filmicrgb`. An NVIDIA GPU with at least 1024 CUDA cores and 4 GB VRAM is recommended. OpenCL is detected and enabled automatically at startup.
+
+### AI features
+
+darktable includes optional AI-powered tools built on ONNX Runtime:
+
+- **Object masking** — automatically segment subjects in an image using a SAM2-based model, usable as a parametric mask in any module.
+- **Neural denoising** — a learned denoising model as an alternative to the traditional `denoiseprofile` module.
+- **Upscaling** — AI-based super-resolution for enlarging images beyond their native resolution.
+
+AI features are disabled by default and must be enabled in **preferences → processing → AI**. Models are downloaded from the same preferences tab. CPU inference is bundled; GPU acceleration requires installing a GPU-enabled ONNX Runtime separately.
+
+### Lua scripting API
+
+darktable exposes a comprehensive Lua 5.4 scripting API that lets you automate workflows, write export plugins, create keyboard shortcut actions, and integrate with external tools. The community maintains a large collection of scripts at [github.com/darktable-org/lua-scripts](https://github.com/darktable-org/lua-scripts).
+
+## Platform support
+
+| Platform | Notes |
+|---|---|
+| Linux | Primary development platform. All features supported. |
+| macOS | Apple Silicon (macOS 14+) and Intel (macOS 15+). CoreML AI acceleration is bundled. |
+| Windows | Windows 10 and later. DirectML AI acceleration is bundled. Printing is not currently implemented. |
+
+darktable and most of its dependencies are primarily developed on Linux. macOS and Windows builds may have additional bugs not present in the Linux version. If you have a choice of platform, Linux is recommended.

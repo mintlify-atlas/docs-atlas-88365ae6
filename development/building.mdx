@@ -1,0 +1,199 @@
+---
+title: "Building from source"
+description: "How to compile darktable on Linux, macOS, and Windows, including dependencies, build flags, and step-by-step instructions."
+---
+
+darktable uses CMake as its build system. You can build it on Linux, macOS, and Windows from the same source tree.
+
+<Warning>
+  Always remove the old `build/` directory and install prefix before rebuilding. Stale build caches are a common source of hard-to-diagnose bugs.
+</Warning>
+
+## Compilers and toolchain
+
+| Toolchain  | Minimum version |
+| ---------- | --------------- |
+| Clang      | 15              |
+| GCC        | 12              |
+| MinGW-w64  | 10              |
+| XCode      | 15.2            |
+| CMake      | 3.18            |
+
+## Dependencies
+
+### Required
+
+| Library    | Minimum version | Notes |
+| ---------- | --------------- | ----- |
+| GTK        | 3.24.15         | UI toolkit |
+| GLib       | 2.56            | Core utilities |
+| SQLite     | 3.26            | Image library database |
+| libcurl    | 7.56            | Network access |
+| libpng     | 1.5             | PNG import/export and LUT files |
+| Exiv2      | 0.27.2          | Metadata (0.27.4+ with ISO BMFF for Canon CR3) |
+| potrace    | 1.16            | Vector tracing |
+| pugixml    | 1.8             | XML parsing |
+| Lensfun    | —               | Automatic lens correction (alpha 0.3.95 and git master not supported) |
+| libjpeg    | —               | JPEG support (libjpeg-turbo also works) |
+| LibTIFF    | —               | TIFF import/export |
+| Little CMS | 2               | Color management |
+
+### Optional
+
+| Library         | Minimum version | Feature |
+| --------------- | --------------- | ------- |
+| OpenMP          | 4.5             | CPU multithreading and SIMD vectorization |
+| OpenCL          | 1.2             | GPU-accelerated computing |
+| Lua             | 5.4             | Plugin and extension scripting |
+| libgphoto2      | 2.5             | Camera tethering |
+| ONNX Runtime    | 1.16            | AI inference (object masks, denoise, upscale) |
+| libarchive      | 3.8.5           | AI model downloads |
+| libavif         | 0.9.3           | AVIF import/export |
+| libheif         | 1.13.0          | HEIF/HEIC/HIF import |
+| libjxl          | 0.7.0           | JPEG XL import/export |
+| WebP            | 0.3.0           | WebP import/export |
+| OpenEXR         | —               | EXR import/export |
+| OpenJPEG        | —               | JPEG 2000 import/export |
+| GraphicsMagick  | —               | Miscellaneous image format import |
+| CUPS            | —               | Print mode |
+| G'MIC           | 2.7.0           | Compressed LUT files (.gmz) |
+| colord / Xatom  | —               | System display color profile |
+| PortMidi        | —               | MIDI input |
+| SDL2            | —               | Gamepad input |
+
+## Get the source
+
+```bash
+git clone --recurse-submodules --depth 1 https://github.com/darktable-org/darktable.git
+cd darktable
+```
+
+For a specific stable release, check out the corresponding tag after cloning:
+
+```bash
+git fetch --tags
+git checkout tags/release-5.4.1
+```
+
+Several components — including RawSpeed, LibRaw, OpenCL headers, libxcf, and whereami — are tracked as git submodules. Initialize them before building:
+
+```bash
+git submodule update --init
+```
+
+## Install dependencies
+
+<Tabs>
+  <Tab title="Fedora / RHEL">
+    ```bash
+    sudo dnf builddep darktable
+    ```
+  </Tab>
+  <Tab title="openSUSE">
+    ```bash
+    sudo zypper si -d darktable
+    ```
+  </Tab>
+  <Tab title="Ubuntu / Debian">
+    On Ubuntu, first enable source repositories in *Software & Updates → Ubuntu Software → Source code*, then:
+
+    ```bash
+    sudo apt-get build-dep darktable
+    ```
+
+    On Debian:
+
+    ```bash
+    sudo apt-get build-dep darktable
+    ```
+  </Tab>
+  <Tab title="macOS">
+    **Homebrew** — see `packaging/macosx/BUILD_hb.txt` in the repository for a full dependency list and instructions.
+
+    **MacPorts** — see `packaging/macosx/BUILD.txt`.
+  </Tab>
+  <Tab title="Windows">
+    See `packaging/windows/README.md` in the repository for the MSYS2-based setup and full dependency installation steps.
+  </Tab>
+</Tabs>
+
+## Build
+
+<Tabs>
+  <Tab title="Linux and macOS (easy)">
+    The `build.sh` helper script handles the full configure → build → install cycle in one command:
+
+    ```bash
+    ./build.sh --prefix /opt/darktable --build-type Release --install --sudo
+    ```
+
+    To install a test version alongside your stable install, use a different prefix:
+
+    ```bash
+    ./build.sh --prefix /opt/darktable-test --build-type Release --install --sudo
+    ```
+
+    After installing, you can make darktable appear in your application launcher:
+
+    ```bash
+    ln -s /opt/darktable/share/applications/org.darktable.darktable.desktop \
+          /usr/share/applications/org.darktable.darktable.desktop
+    ```
+  </Tab>
+  <Tab title="Linux and macOS (manual)">
+    ```bash
+    mkdir build && cd build
+    cmake -DCMAKE_INSTALL_PREFIX=/opt/darktable/ ..
+    cmake --build .
+    sudo cmake --install .
+    ```
+  </Tab>
+  <Tab title="Windows">
+    Follow the MSYS2-based instructions in `packaging/windows/README.md`. The build script handles dependency management and produces a self-contained installer.
+  </Tab>
+</Tabs>
+
+## Key build flags
+
+You can pass any of these flags to `cmake` directly, or use their `build.sh` equivalents (e.g. `--enable-ai`).
+
+| CMake flag                        | Default | Description |
+| --------------------------------- | ------- | ----------- |
+| `-DCMAKE_BUILD_TYPE=Release`      | `RelWithDebInfo` | Fully optimized build without debug symbols |
+| `-DUSE_OPENCL=ON`                 | ON      | GPU-accelerated processing via OpenCL |
+| `-DUSE_OPENMP=ON`                 | ON      | CPU multithreading and SIMD vectorization |
+| `-DUSE_LUA=ON`                    | ON      | Lua scripting and plugin support |
+| `-DUSE_AI=ON`                     | **OFF** | AI-powered features (object masks, denoise, upscale) |
+| `-DUSE_CAMERA_SUPPORT=ON`         | ON      | Camera tethering via libgphoto2 |
+| `-DUSE_JXL=ON`                    | ON      | JPEG XL support |
+| `-DUSE_WEBP=ON`                   | ON      | WebP support |
+| `-DUSE_AVIF=ON`                   | ON      | AVIF support |
+| `-DUSE_HEIF=ON`                   | ON      | HEIF/HEIC support |
+| `-DUSE_OPENEXR=ON`                | ON      | OpenEXR support |
+| `-DBINARY_PACKAGE_BUILD=ON`       | OFF     | Generic `-march` for redistributable binaries |
+
+<Note>
+  AI features (`-DUSE_AI=ON`) require ONNX Runtime and are disabled by default. CPU inference is bundled and works without additional software. GPU acceleration (CUDA, ROCm, OpenVINO) requires a separate GPU-enabled ONNX Runtime build.
+</Note>
+
+Example: build with AI support enabled and a Release build type:
+
+```bash
+mkdir build && cd build
+cmake -DCMAKE_INSTALL_PREFIX=/opt/darktable/ \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DUSE_AI=ON \
+      ..
+cmake --build .
+sudo cmake --install .
+```
+
+## Verify the build
+
+Run darktable with `--version` to confirm which optional features were compiled in:
+
+```bash
+/opt/darktable/bin/darktable --version
+```
+
+Check that Lua, OpenCL, OpenMP, and Colord are listed. Their absence degrades the user experience but does not prevent darktable from running.

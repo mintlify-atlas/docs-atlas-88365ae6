@@ -1,0 +1,170 @@
+---
+title: "Pixel pipeline"
+description: "How darktable's fixed-order, non-destructive pixel pipeline transforms RAW sensor data into a finished image."
+---
+
+darktable processes every image through a **pixel pipeline** — an ordered sequence of image-processing modules that transforms raw sensor data into a finished photograph. The pipeline is non-destructive: your original RAW file is never modified. All module parameters are stored in darktable's database and in XMP sidecar files.
+
+## Pipeline architecture
+
+The pipeline runs in a fixed order defined by the internal `iop_order` value assigned to each module. Modules cannot be freely reordered across the pipeline; this constraint ensures physically correct colour and tone behaviour.
+
+<Steps>
+  <Step title="RAW input preparation">
+    `rawprepare` applies black/white point corrections and the sensor crop. `hotpixels`, `rawdenoise`, and `cacorrect` clean up sensor-level defects before demosaicing.
+  </Step>
+  <Step title="Demosaicing">
+    `demosaic` interpolates a full-colour RGB image from the single-channel Bayer or X-Trans sensor pattern. `temperature` applies the in-camera white balance coefficients at this stage.
+  </Step>
+  <Step title="Geometric corrections">
+    `lens` (lensfun distortion/vignetting), `ashift` (perspective), `clipping` (crop and rotate) reshape the image before any pixel processing that depends on local area.
+  </Step>
+  <Step title="Scene-referred processing (linear light)">
+    `colorin` transforms pixels from the camera input profile into the linear Rec. 2020 working space. `channelmixerrgb` (color calibration), `exposure`, `toneequal`, `denoiseprofile`, `colorbalancergb`, and `diffuse` operate here on physically linear values.
+  </Step>
+  <Step title="Tone mapping">
+    `filmicrgb`, `sigmoid`, or `basecurve` compresses the scene-linear range into the display-referred [0, 1] range. This is the boundary between scene-referred and display-referred zones.
+  </Step>
+  <Step title="Display-referred processing (gamma-encoded)">
+    `tonecurve`, `colorzones`, `levels`, `vignette`, `grain`, and other creative modules operate on gamma-encoded display values after tone mapping.
+  </Step>
+  <Step title="Output encoding">
+    `colorout` converts from the working space to the selected output ICC profile. `gamma`, `finalscale`, and `dither` prepare the final pixel values for writing to disk.
+  </Step>
+</Steps>
+
+The canonical module sequence for a RAW file is:
+
+```
+RAW sensor data
+  → rawprepare        (black/white point, sensor crop)
+  → invert / highlights
+  → temperature       (white balance coefficients)
+  → hotpixels / cacorrect / rawdenoise
+  → demosaic          (Bayer or X-Trans interpolation)
+  → lens / ashift     (geometric corrections)
+  → exposure
+  → colorin           (input ICC profile → linear Rec. 2020 working space)
+  → channelmixerrgb   (colour calibration / white balance fine-tune)
+  → [scene-referred tone and colour modules]
+  → filmicrgb / basecurve / sigmoid  (scene → display mapping)
+  → [display-referred grading modules]
+  → colorout          (working space → output ICC profile)
+  → gamma / finalscale / dither
+```
+
+darktable maintains five concurrent pipeline instances: **full** (main preview), **preview** (navigator thumbnail), **preview2** (second display), **thumbnail** (filmstrip), and **export**. Each runs independently so the UI stays responsive while a full-resolution export is computed.
+
+## Scene-referred vs. display-referred workflow
+
+The pipeline is divided into two conceptual zones by the tone-mapping step (filmic rgb, base curve, or sigmoid).
+
+<Tabs>
+  <Tab title="Scene-referred">
+    Modules before the tone mapper work on **linear light values** — numbers proportional to the physical energy of photons. Middle grey is approximately 18% (0.18 in a [0, ∞] range). Values above 1.0 are perfectly valid and represent highlights brighter than the sensor white point.
+
+    Scene-referred modules include: `exposure`, `tone equalizer`, `color calibration` (`channelmixerrgb`), `color balance rgb`, `diffuse or sharpen`, `denoiseprofile`, `defringe`, `filmic rgb`.
+
+    Working in scene-referred light is physically accurate, avoids clipping artefacts, and is the recommended modern workflow.
+  </Tab>
+  <Tab title="Display-referred">
+    Modules after the tone mapper work on **gamma-encoded values** in [0, 1] that correspond directly to display output. Operations here are creative rather than physical — they manipulate the look of the already tone-mapped image.
+
+    Display-referred modules include: `tone curve`, `color zones`, `levels`, `RGB levels`, `vignette`, `grain`, `split toning`, `velvia`, `bloom`.
+
+    The legacy `base curve` module acts as a tone mapper with a camera-JPEG-reverse-engineered curve. For new edits, `filmic rgb` is preferred.
+  </Tab>
+</Tabs>
+
+<Note>
+  darktable's default preset since version 3.0 for RAW files is the **scene-referred workflow**, with `filmic rgb` as the tone mapper. The `base curve` preset is available for a JPEG-like look but is considered the legacy path.
+</Note>
+
+## Module order versioning
+
+The iop_order list is versioned. New images opened in darktable receive the current default order (`v5.0 RAW` or `v5.0 JPEG`). Images edited in older versions of darktable retain their original module order (`legacy`, `v3.0 RAW`, `v3.0 JPEG`) to preserve render compatibility. You can see the active order version in **preferences → processing → pixel pipeline**.
+
+The order identifiers defined in the source are:
+
+```c
+// from src/common/iop_order.c
+const char *iop_order_string[] = {
+  "custom",
+  "legacy",
+  "v3.0 RAW",
+  "v3.0 JPEG",
+  "v5.0 RAW",
+  "v5.0 JPEG"
+};
+```
+
+## History stack
+
+Every parameter change in the darkroom — enabling a module, moving a slider, drawing a mask — appends an entry to the image's **history stack**. The history stack is:
+
+- **Persistent**: stored in the database and synced to XMP sidecar files.
+- **Non-linear by default**: clicking an older history entry reverts the image to that state. Making a new edit from that point discards the entries above it.
+- **Compressible**: the history panel's **compress** button collapses the full stack into a single entry representing the current state, which reduces XMP file size.
+
+<Note>
+  History entries are permanent and survive application restarts. Even if you close darktable and reopen it days later, the full history stack for every image is preserved in the database. You will never lose an edit unless you explicitly compress the history or reset the image to its original state.
+</Note>
+
+To safely branch an edit (two different looks from the same base), create a **virtual copy** with **Ctrl+Alt+T** in the lighttable before branching.
+
+## Snapshots
+
+The **snapshots** panel (left panel in the darkroom) lets you save a named copy of the current pipeline state. You can then compare the snapshot against any subsequent editing state by hovering over the snapshot entry — darktable splits the preview at a movable dividing line.
+
+Snapshots are stored per session and are not written to the database.
+
+## Caching
+
+darktable caches intermediate pixel buffers to avoid redundant recomputation. When you adjust a module, only the modules downstream of the changed module need to rerun; upstream results are served from cache.
+
+The full pipeline cache can hold up to 64 entries (configurable). Cache lines are keyed by a hash of the module position and all upstream parameters. When any upstream parameter changes, the hash changes and the corresponding cache line is invalidated — along with all later cache lines.
+
+```c
+// from src/develop/pixelpipe_hb.c — cache initialisation for the full pipe
+const size_t csize = MAX(64*1024*1024, darktable.dtresources.mipmap_memory / 4);
+dt_dev_pixelpipe_init_cached(pipe, 0, darktable.pipe_cache ? 64 : DT_PIPECACHE_MIN, csize);
+```
+
+A blending cache exists for the currently focused module, allowing instant toggling of the parametric mask or blend mode without re-processing the module's pixel maths.
+
+## Tiling
+
+When an image is too large to fit in GPU or CPU memory for a given module, darktable splits the image into **tiles** and processes each tile separately. This is transparent to you — the result is identical to a non-tiled run.
+
+Not every module supports tiling. Modules that require the entire image to be in memory at once (e.g., some frequential operations) set `IOP_FLAGS_TILING_FULL_ROI` or do not set `IOP_FLAGS_ALLOW_TILING` at all.
+
+```c
+// from src/develop/imageop.h — relevant tiling flags
+IOP_FLAGS_ALLOW_TILING       = 1 << 4,  // module supports tile-wise processing
+IOP_FLAGS_TILING_FULL_ROI    = 1 << 6,  // tiling code must handle arbitrary ROIs
+```
+
+## Multiple instances
+
+Most modules support **multiple instances** — you can add the same module to the pipeline more than once, each with independent parameters and masks. This is useful for applying noise reduction at two different strengths to different tonal ranges, for example, using parametric masks to separate the regions.
+
+Modules that do not permit multiple instances set `IOP_FLAGS_ONE_INSTANCE`:
+
+```c
+// from src/develop/imageop.h
+IOP_FLAGS_ONE_INSTANCE = 1 << 7,  // module does not support multiple instances
+```
+
+To add an instance, click the **multiple instances** icon (stacked squares) in the module header and choose **new instance**.
+
+## Pipeline types
+
+| Pipeline | Purpose |
+|----------|---------|
+| `full` | Main darkroom preview at screen resolution |
+| `preview` | Navigator/filmstrip thumbnail |
+| `preview2` | Second display output |
+| `thumbnail` | Lighttable grid thumbnails |
+| `export` | Full-resolution export output |
+
+The export pipeline runs at full image resolution with no scaling and uses the output ICC profile and bit depth you specify in the export dialog.

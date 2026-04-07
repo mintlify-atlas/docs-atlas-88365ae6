@@ -1,122 +1,98 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "darktable",
+  "theme": "almond",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#cf432d",
+    "light": "#e1cf39",
+    "dark": "#4c4550"
   },
-  "favicon": "/favicon.svg",
+  "favicon": "https://media.brand.dev/04f7af97-e1f0-44b8-b0de-6e45dba7b419.png",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/darktable-org/darktable"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/darktable-org/darktable"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "User Guide",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Getting Started",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "introduction",
+              "installation",
+              "quickstart"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Core Views",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "views/lighttable",
+              "views/darkroom",
+              "views/map",
+              "views/other-views"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Darkroom Processing",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "darkroom/pipeline",
+              "darkroom/modules-overview",
+              "darkroom/masking",
+              "darkroom/color-management"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Workflow & Organization",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "workflow/importing",
+              "workflow/collections",
+              "workflow/tagging-metadata",
+              "workflow/exporting"
+            ]
+          },
+          {
+            "group": "Advanced Features",
+            "pages": [
+              "advanced/opencl-gpu",
+              "advanced/ai-features",
+              "advanced/darktable-cli",
+              "advanced/preferences",
+              "advanced/keyboard-shortcuts"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Scripting & Development",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Lua Scripting",
             "pages": [
-              "api-reference/introduction"
+              "lua/overview",
+              "lua/getting-started",
+              "lua/api-reference",
+              "lua/events"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Building & Contributing",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "development/building",
+              "development/contributing",
+              "development/architecture"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

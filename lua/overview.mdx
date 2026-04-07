@@ -1,0 +1,70 @@
+---
+title: "Lua scripting overview"
+description: "Extend and automate darktable using the embedded Lua 5.4 scripting engine."
+---
+
+darktable embeds [Lua 5.4](https://www.lua.org/) as an optional scripting and automation layer. Scripts run at startup, respond to events, and interact with the full library of images, tags, styles, and export backends — all from plain `.lua` files you control.
+
+## What you can do with Lua
+
+- **Automate exports** — register custom storage backends that receive exported images and forward them to any destination.
+- **Add UI widgets** — create buttons, combo boxes, sliders, and panels and embed them in the lighttable or darkroom interface.
+- **Respond to events** — run code whenever an image is imported, a view changes, or darktable exits.
+- **Manage tags and collections** — create, attach, and query tags across your library programmatically.
+- **Apply styles in bulk** — iterate over selected images and apply or create processing styles from Lua.
+
+## Checking for Lua support
+
+Lua support is a compile-time option. To verify that your build includes it, run:
+
+```bash
+darktable --version
+```
+
+Look for `Lua` in the feature list printed to standard output. If it is absent, you need a build compiled with `-DUSE_LUA=ON`.
+
+## Where scripts live
+
+| Location | Purpose |
+|---|---|
+| `~/.config/darktable/luarc` | Entry point. Loaded automatically every time darktable starts. |
+| `~/.config/darktable/lua/` | Place your own `.lua` modules here; use `require` to load them from `luarc`. |
+| `<datadir>/luarc` | System-level entry point loaded before the user `luarc`. Handles the script installer bootstrap. |
+
+darktable extends the Lua `package.path` to include `<datadir>/lua/?.lua` and `~/.config/darktable/lua/?.lua`, so modules placed in those directories are importable with a plain `require` call.
+
+## Community scripts
+
+The darktable community maintains a large collection of ready-to-use scripts at [https://github.com/darktable-org/lua-scripts](https://github.com/darktable-org/lua-scripts). The built-in script installer (visible in the lighttable left panel on first launch) can clone this repository automatically.
+
+## Key namespaces
+
+The global `darktable` table is the root of the entire Lua API.
+
+| Namespace | Description |
+|---|---|
+| `darktable.database` | Access and iterate over all images in the library. |
+| `darktable.gui` | Read or change the current selection, switch views, and access GUI elements. |
+| `darktable.modules` | Access processing modules (iop) and their parameters. |
+| `darktable.storage` | Register custom export storage backends. |
+| `darktable.tags` | Create, find, attach, and detach tags. |
+| `darktable.styles` | Create, apply, and delete processing styles. |
+| `darktable.views` | Named view objects (`lighttable`, `darkroom`, `map`, etc.). |
+
+<Note>
+The global is named `darktable`, not `dt`. Some community scripts assign `local dt = require "darktable"` as a shorthand, but the canonical global is always `darktable`.
+</Note>
+
+## Next steps
+
+<CardGroup cols={3}>
+  <Card title="Getting started" icon="rocket" href="/lua/getting-started">
+    Write your first script and register a keyboard shortcut.
+  </Card>
+  <Card title="API reference" icon="code" href="/lua/api-reference">
+    Complete reference for all namespaces, image fields, and functions.
+  </Card>
+  <Card title="Events" icon="bolt" href="/lua/events">
+    React to imports, view changes, exports, and more.
+  </Card>
+</CardGroup>

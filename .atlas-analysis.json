@@ -1,0 +1,108 @@
+{
+  "projectType": "general",
+  "projectName": "darktable",
+  "projectDescription": "An open source photography workflow application and non-destructive raw developer — a virtual lighttable and darkroom for photographers.",
+  "theme": "almond",
+  "primaryColor": "#cf432d",
+  "lightColor": "#e1cf39",
+  "darkColor": "#4c4550",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "User Guide",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Views",
+            "pages": [
+              "views/lighttable",
+              "views/darkroom",
+              "views/map",
+              "views/other-views"
+            ]
+          },
+          {
+            "group": "Darkroom Processing",
+            "pages": [
+              "darkroom/pipeline",
+              "darkroom/modules-overview",
+              "darkroom/masking",
+              "darkroom/color-management"
+            ]
+          },
+          {
+            "group": "Workflow & Organization",
+            "pages": [
+              "workflow/importing",
+              "workflow/collections",
+              "workflow/tagging-metadata",
+              "workflow/exporting"
+            ]
+          },
+          {
+            "group": "Advanced Features",
+            "pages": [
+              "advanced/opencl-gpu",
+              "advanced/ai-features",
+              "advanced/preferences",
+              "advanced/keyboard-shortcuts"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Scripting & Development",
+        "groups": [
+          {
+            "group": "Lua Scripting",
+            "pages": [
+              "lua/overview",
+              "lua/getting-started",
+              "lua/api-reference",
+              "lua/events"
+            ]
+          },
+          {
+            "group": "Building & Contributing",
+            "pages": [
+              "development/building",
+              "development/contributing",
+              "development/architecture"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Non-destructive RAW photo development with 100+ processing modules",
+    "Lighttable for browsing and organizing photo collections",
+    "Darkroom with a node-based pixel pipeline and parametric/drawn masking",
+    "OpenCL GPU acceleration for real-time processing",
+    "AI-powered features: object masking (SAM2), denoising, and upscaling",
+    "Lua scripting API for automation and extensibility",
+    "Camera tethering, geotagging, and map view",
+    "Color management with ICC profiles and display calibration",
+    "Export to disk, email, web gallery, and Piwigo",
+    "Cross-platform: Linux, macOS, Windows"
+  ],
+  "publicApiSurface": [
+    "darktable (CLI binary)",
+    "darktable-cli (headless batch export CLI)",
+    "Lua API: dt.database, dt.films, dt.images, dt.tags, dt.styles",
+    "Lua API: dt.gui, dt.views, dt.modules, dt.storage",
+    "Lua API: dt.events (on-import, post-import-image, shortcut, etc.)",
+    "IOP module API (iop_api.h) for image processing plugins",
+    "View API (view_api.h) for custom views",
+    "Lib API (lib_api.h) for UI panel plugins",
+    "Storage API (imageio_storage_api.h) for export destinations",
+    "OpenCL kernel interface for GPU-accelerated modules"
+  ]
+}

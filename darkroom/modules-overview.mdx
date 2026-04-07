@@ -1,0 +1,143 @@
+---
+title: "Processing modules"
+description: "An overview of darktable's 100+ processing modules, grouped by function, with guidance on when to use each category."
+---
+
+darktable ships with over 100 processing modules that cover every stage of the pixel pipeline — from raw sensor preparation through tone mapping and colour grading to final output encoding. Modules are stackable, independently maskable, and most support multiple instances.
+
+<Note>
+  For new RAW edits, use the **scene-referred workflow** centred on `filmic rgb`. Modules such as `base curve`, `tone curve`, `levels`, and `color zones` are display-referred and are better suited to creative grading after the tone mapper rather than primary exposure control.
+</Note>
+
+## Common module controls
+
+Every module header contains the same set of controls:
+
+- **Enable/disable toggle** — temporarily bypass the module without losing its parameters.
+- **Reset button** — return all sliders to factory defaults.
+- **Presets menu** — save, load, and auto-apply parameter presets.
+- **Multiple instances icon** — add a duplicate instance of the module with independent parameters and mask.
+- **Blend mode / mask selector** — controls how the module's output is composited back into the pipeline and which pixels it affects.
+
+## Module categories
+
+<AccordionGroup>
+  <Accordion title="Input and demosaic">
+    These modules operate on raw Bayer or X-Trans sensor data before it is converted to a recognisable image. They run at the very beginning of the pipeline.
+
+    | Module | File | Purpose |
+    |--------|------|---------|
+    | Raw prepare | `rawprepare.c` | Set black and white point levels, apply sensor crop. Run first in every RAW pipeline. |
+    | Highlights | `highlights.c` | Reconstruct blown highlight detail from adjacent colour channels. |
+    | Hot pixels | `hotpixels.c` | Detect and correct permanently overexposed sensor pixels. |
+    | Raw denoise | `rawdenoise.c` | Apply noise reduction in the raw (Bayer) domain before demosaic. |
+    | Demosaic | `demosaic.c` | Interpolate a full-colour image from the single-channel Bayer or X-Trans sensor pattern. Supports RCD, AMAZE, VNG4, passthrough, and dual demosaic methods. |
+    | Invert | `invert.c` | Invert film negatives by subtracting from a picked film base colour. |
+
+    <Tip>
+      Run `rawdenoise` before `demosaic` so noise reduction works on the native sensor pattern rather than on interpolated colour data.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="Exposure and tone">
+    Tone modules control overall luminosity and contrast. The scene-referred modules in this group operate on linear light before tone mapping; the display-referred modules operate on gamma-encoded values after tone mapping.
+
+    | Module | File | Notes |
+    |--------|------|-------|
+    | Exposure | `exposure.c` | Primary exposure compensation in EV steps. Works in linear light. Recommended first adjustment. |
+    | Tone equalizer | `toneequal.c` | Zone-based tonal equalizer that adjusts exposure selectively by luminosity mask. Scene-referred. |
+    | Filmic RGB | `filmicrgb.c` | Scene-to-display tone mapper. Maps the scene linear range to a display-ready S-curve with configurable highlight/shadow roll-off. **Recommended tone mapper for scene-referred workflow.** |
+    | Sigmoid | `sigmoid.c` | Alternative sigmoid tone mapper with a simpler parameter set than filmic rgb. |
+    | Base curve | `basecurve.c` | Tone mapper derived from camera JPEG curves. Legacy path; prefer filmic rgb for new edits. |
+    | Tone curve | `tonecurve.c` | Parametric RGB or Lab curve editor. Display-referred. |
+    | Levels | `levels.c` | Black, grey, and white input/output levels with eye-dropper pickers. Display-referred. |
+    | RGB levels | `rgblevels.c` | Levels applied independently per R, G, B channel. Display-referred. |
+    | Shadows and highlights | `shadhi.c` | Localised shadow recovery and highlight compression using an edge-aware bilateral filter. |
+    | Global tone map | `globaltonemap.c` | Reinhard, filmic, and logarithmic global operators for HDR source material. |
+    | Relight | `relight.c` | Zone-system-based lightness adjustment with a Gaussian mask on the tone range. |
+
+    <Note>
+      `filmic rgb` and `sigmoid` are mutually exclusive in typical usage — enable one as your sole tone mapper. Having both active will produce an over-tone-mapped result.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Colour">
+    Colour modules adjust hue, saturation, and the relationships between colour channels. In a scene-referred workflow, run colour calibration early (before filmic rgb) and creative colour grading after.
+
+    | Module | File | Notes |
+    |--------|------|-------|
+    | Color calibration | `channelmixerrgb.c` | White balance and colour calibration using a colour checker or manual matrix. Operates in scene-linear RGB. The modern replacement for the `white balance` (`temperature`) module for fine-tuned colour accuracy. |
+    | Color balance RGB | `colorbalancergb.c` | Four-way colour grading (global, shadows, midtones, highlights) in scene-linear RGB. Replaces the legacy `color balance` module. |
+    | Color zones | `colorzones.c` | Adjust hue, saturation, and lightness as a function of any input hue, saturation, or lightness. Display-referred. |
+    | Color equalizer | `colorequal.c` | Saturation and hue adjustments organised by hue band in a perceptual colour model. Scene-referred. |
+    | Velvia | `velvia.c` | Boosts saturation with a luminance-dependent curve, emulating Fuji Velvia slide film. Display-referred. |
+    | Vibrance | `vibrance.c` | Increases saturation of less-saturated colours more than already-saturated ones. Display-referred. |
+    | Colorize | `colorize.c` | Tint the image with a single hue at adjustable saturation and lightness. |
+    | Monochrome | `monochrome.c` | Convert to black-and-white with a colour filter simulation for selective luminance control. |
+    | Split toning | `splittoning.c` | Apply separate hue and saturation to shadows and highlights for a classic darkroom split-tone look. |
+
+    <Tip>
+      Use `color calibration` (`channelmixerrgb`) as your primary white balance tool and `color balance rgb` for all scene-referred creative colour grading. Reserve `color zones` and `velvia` for display-referred adjustments after filmic rgb.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="Correction">
+    Correction modules fix optical and sensor defects. Most of these run early in the pipeline, before or just after demosaic.
+
+    | Module | File | Notes |
+    |--------|------|-------|
+    | Lens correction | `lens.cc` | Correct distortion, vignetting, and chromatic aberration using lensfun profiles or embedded DNG correction. |
+    | Crop and rotate | `clipping.c` | Crop the frame and apply freehand rotation. |
+    | Perspective correction | `ashift.c` | Automatic and manual keystoning/perspective correction using line detection. |
+    | Chromatic aberration | `cacorrect.c` | Bayer-domain CA correction. Runs before demosaic. |
+    | CA correction RGB | `cacorrectrgb.c` | Post-demosaic chromatic aberration correction using local channel shift estimation. |
+    | Defringe | `defringe.c` | Remove coloured fringing (purple/green) from high-contrast edges. |
+    | Denoise (profiled) | `denoiseprofile.c` | Noise reduction using camera/ISO-specific noise profiles. Supports non-local means, wavelets, and Y0U0V0 modes. |
+    | Non-local means | `nlmeans.c` | General-purpose non-local means denoiser without a camera profile requirement. |
+    | Retouch | `retouch.c` | Spot healing, cloning, and wavelet-scale-aware retouching. Replaces the legacy `spot removal` module. |
+    | Liquify | `liquify.c` | Warp-based geometry distortion for portrait retouching (forward/pull warp). |
+    | Haze removal | `hazeremoval.c` | Dark channel prior haze and fog removal. |
+    | Diffuse or sharpen | `diffuse.c` | Anisotropic diffusion for sharpening, deblurring, or creating a soft-focus effect. Scene-referred. |
+    | Sharpen | `sharpen.c` | Unsharp mask. Display-referred. |
+    | High pass | `highpass.c` | Gaussian high-pass filter for frequency separation retouching. |
+    | Low pass | `lowpass.c` | Gaussian blur with optional blend mode for glow and frequency separation work. |
+  </Accordion>
+
+  <Accordion title="Effects">
+    Effects modules add creative or stylistic elements. These typically run at the end of the pipeline, in the display-referred zone.
+
+    | Module | File | Notes |
+    |--------|------|-------|
+    | Vignette | `vignette.c` | Add a radial brightness falloff towards the frame edges. |
+    | Grain | `grain.c` | Simulate analogue film grain with adjustable coarseness and strength. |
+    | Bloom | `bloom.c` | Gaussian glow on highlights, simulating lens bloom. |
+    | Graduated ND | `graduatednd.c` | Linear gradient density filter, useful for balancing sky/foreground exposure. |
+    | Borders | `borders.c` | Add configurable colour borders and polaroid-style frames. |
+    | Watermark | `watermark.c` | Overlay SVG or text watermarks with size and position control. |
+    | Colorize | `colorize.c` | Tint the image with a solid hue. |
+    | Lowlight vision | `lowlight.c` | Simulate human low-light vision (Purkinje effect). |
+    | Soften | `soften.c` | Orton-effect glow for a soft, dreamy look. |
+
+    <Info>
+      The `graduatednd` module works in scene-referred linear light when placed before filmic rgb, which makes it more physically accurate than a display-referred gradient overlay.
+    </Info>
+  </Accordion>
+</AccordionGroup>
+
+## Working with modules
+
+### Disabling a module
+
+Click the toggle at the left of the module header to enable or disable it. A disabled module still appears in the history stack and retains its parameters — it simply passes pixels through unchanged.
+
+### Adding multiple instances
+
+Click the **multiple instances** icon in the module header and choose **new instance**. Each instance is independent: it has its own parameters, blending mode, and mask. You can, for example, add two instances of `denoiseprofile` with different noise reduction strengths, using parametric masks to apply each to a separate tonal range.
+
+### Reordering within a group
+
+darktable does not allow arbitrary reordering of modules because the pipeline order is physically meaningful. However, within certain groups, you can drag modules to adjust their relative position. Use this with care — changing the order between a colour module and a tone mapper, for example, will change the rendered output.
+
+### Finding a module
+
+Open the module search field at the top of the right panel by pressing **Ctrl+F** in the darkroom. Type any part of the module name to filter the visible modules.

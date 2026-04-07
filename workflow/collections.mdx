@@ -1,0 +1,105 @@
+---
+title: "Collections and filtering"
+description: "Find and organize photos using darktable's collection filters."
+---
+
+A **collection** is the set of images currently visible in the lighttable. By applying filters, you narrow the library down to exactly the images you want to work with. You can combine multiple filters, save them as presets, and switch between them instantly.
+
+## The collections panel
+
+The collections panel lives in the left panel of the lighttable. It shows the active filter rules and a list of recently used collections for quick switching.
+
+<Note>
+  The collections panel controls what you see in the lighttable. It does not move, copy, or delete files.
+</Note>
+
+## Filter categories
+
+<AccordionGroup>
+  <Accordion title="Film roll and folder">
+    Filter by **film roll** (a group of images imported together) or by the **folder** path on disk.
+
+    - **Film roll** — groups images by import session. Useful for finding a specific shoot by date.
+    - **Folder** — matches images stored in a specific directory. Subfolders are not included unless you add a separate rule.
+  </Accordion>
+
+  <Accordion title="Date and time">
+    Filter by the EXIF capture date. You can match on year, month, day, or a date range.
+
+    Useful for finding all photos taken on a specific day or during a trip.
+  </Accordion>
+
+  <Accordion title="Camera and lens">
+    Filter by **camera make/model** or by **lens** name as recorded in EXIF data.
+
+    You can also filter by:
+    - **Focal length** — match a specific value or a range
+    - **Aperture** — f-stop value from EXIF
+    - **Shutter speed** — exposure time
+    - **ISO** — sensor sensitivity
+  </Accordion>
+
+  <Accordion title="Rating and color label">
+    Filter by **star rating** (0–5 stars) or by **color label** (red, yellow, green, blue, purple).
+
+    Common use: filter for 4-star and 5-star images before exporting selects.
+  </Accordion>
+
+  <Accordion title="Tags">
+    Filter by one or more hierarchical tags. For example, filtering on `location|europe` matches all images tagged with any sub-tag under that hierarchy.
+
+    See [Tags and metadata](/workflow/tagging-metadata) for how to assign tags.
+  </Accordion>
+
+  <Accordion title="GPS and location">
+    Filter by whether images have GPS coordinates attached. You can also filter by a geographic area using the map view.
+  </Accordion>
+
+  <Accordion title="History and edits">
+    Filter by whether an image has been edited (has a non-empty develop history) or is still in its original state.
+  </Accordion>
+</AccordionGroup>
+
+## Combining rules
+
+You can add multiple filter rules to a collection. Each rule can be joined with:
+
+- **AND** — the image must match all rules
+- **OR** — the image must match at least one rule
+
+**Example:** Show all 5-star images tagged `client|wedding` taken in 2024:
+
+```
+Rating = 5        AND
+Tag = client|wedding  AND
+Year = 2024
+```
+
+To add a rule, click the `+` button at the bottom of the collections panel. To remove a rule, click the `×` next to it.
+
+## Sorting
+
+Sort the visible collection using the sort control above the lighttable:
+
+| Sort option | Description |
+|-------------|-------------|
+| Filename | Alphabetical by filename |
+| Capture date | EXIF datetime, oldest or newest first |
+| Import date | Order images were added to the library |
+| Rating | Star rating, highest or lowest first |
+| Color label | Grouped by label color |
+| Custom order | Drag-and-drop order you define manually |
+
+## Saving and reusing collections
+
+You can save the current filter combination as a named preset:
+
+1. Set up your filter rules.
+2. Click the **presets** button (gear icon) at the top of the collections panel.
+3. Choose **Save preset** and give it a name.
+
+Saved presets appear in the presets menu. Select one to restore all its filter rules instantly.
+
+<Tip>
+  The **recently used** section at the top of the collections panel shows your last several collections. Click any entry to jump back to it without re-creating the filters.
+</Tip>

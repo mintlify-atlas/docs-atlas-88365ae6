@@ -1,0 +1,142 @@
+---
+title: "AI features"
+description: "Use AI-powered object masking, neural denoising, and super-resolution upscaling in darktable."
+---
+
+darktable includes three AI-powered tools: interactive object masking via Segment Anything 2.1, neural denoising, and blind super-resolution upscaling. All three run ONNX models and work on CPU out of the box. GPU acceleration requires an additional ONNX Runtime installation.
+
+## Availability
+
+AI features require darktable to be built with `-DUSE_AI=ON`. Official binary packages from darktable.org include AI support. To check whether your installation has it:
+
+```bash
+darktable --version
+```
+
+Look for `AI -> ENABLED` in the compile options list. If it shows `AI -> DISABLED`, your build does not include AI support — install an official package or rebuild from source with the CMake flag enabled.
+
+## Enable AI and download models
+
+<Steps>
+  <Step title="Enable AI features">
+    Open **Preferences > Processing** and turn on **Enable AI features**. darktable does not load any AI code until this toggle is on.
+  </Step>
+  <Step title="Open the AI tab">
+    Go to **Preferences > AI**. This tab lists all available models with their download status.
+  </Step>
+  <Step title="Download the models you need">
+    Click **Download** next to each model you want. Models are fetched from GitHub and stored locally. An internet connection is required for the initial download.
+
+    <Note>
+    Models are stored in the path shown in **Preferences > AI > Model storage path**. The default is `~/.config/darktable/ai_models/`. You can change this path if you want to share models across user accounts or keep them on a faster drive.
+    </Note>
+  </Step>
+  <Step title="Restart darktable">
+    After downloading models for the first time, restart darktable so they are loaded into the module system.
+  </Step>
+</Steps>
+
+## Available AI models
+
+### Object masking
+
+**Task:** `mask` — used in the mask editor of any processing module
+
+darktable ships two models for interactive object masking. Draw a point or bounding box on the subject in the mask editor and the model segments the object automatically.
+
+| Model ID | Name | Notes |
+|----------|------|-------|
+| `mask-object-sam21-small` | mask sam2.1 hiera small | Segment Anything 2.1 (Hiera Small) — default, good balance of speed and accuracy |
+| `mask-object-segnext-b2hq` | mask segnext vitb-sax2 hq | SegNext ViT-B SAx2 HQ, fine-tuned for high-quality masking |
+
+To use object masking, open any module that supports drawn masks, click the mask editor, and select the **AI object mask** tool. Click or drag a box on the object you want to select.
+
+### Neural denoising
+
+**Task:** `denoise` — available in the denoise (profiled) module as "AI denoise"
+
+| Model ID | Name | Notes |
+|----------|------|-------|
+| `denoise-nind` | denoise nind | UNet denoiser trained on the NIND natural image noise dataset |
+
+The AI denoiser is well-suited for high-ISO shots where traditional profile-based denoising leaves artifacts. Enable it from the **denoise (profiled)** module's method dropdown.
+
+### AI upscaling
+
+**Task:** `upscale` — available in the scale pixels module as "AI upscale"
+
+| Model ID | Name | Notes |
+|----------|------|-------|
+| `upscale-bsrgan` | upscale bsrgan | BSRGAN blind super-resolution at 2× and 4× |
+
+AI upscaling reconstructs fine detail when enlarging images. Select **AI upscale** in the **scale pixels** module and choose the 2× or 4× factor.
+
+## GPU acceleration
+
+CPU inference works without any extra setup, but it is slow for high-resolution images. GPU acceleration requires a separately installed ONNX Runtime with the appropriate execution provider for your hardware.
+
+<Tabs>
+  <Tab title="NVIDIA">
+    Requires CUDA 12 or 13 and cuDNN 9.x.
+
+    1. Install the [CUDA Toolkit](https://developer.nvidia.com/cuda-downloads) matching your driver version.
+    2. Install [cuDNN 9.x](https://developer.nvidia.com/cudnn) for your CUDA version.
+    3. Download the GPU-enabled ONNX Runtime (`onnxruntime-linux-x64-gpu-*.tgz` or the Windows equivalent) from the [ONNX Runtime releases page](https://github.com/microsoft/onnxruntime/releases).
+    4. Set **Preferences > AI > ONNX Runtime library path** to the path of `libonnxruntime.so` (Linux) or `onnxruntime.dll` (Windows).
+
+    ```bash
+    darktable -d ai 2>&1 | grep -i cuda
+    ```
+  </Tab>
+  <Tab title="AMD">
+    Requires ROCm 6 or 7 and MIGraphX.
+
+    1. Install [ROCm](https://rocm.docs.amd.com/) for your Linux distribution.
+    2. Install MIGraphX (`miopen-hip`, `migraphx`) from the ROCm package repository.
+    3. Download the ROCm-enabled ONNX Runtime from the ONNX Runtime releases page.
+    4. Set **Preferences > AI > ONNX Runtime library path** to the library path.
+
+    <Warning>
+    ROCm is currently only supported on Linux. Windows AMD GPU users should use the DirectML provider instead.
+    </Warning>
+  </Tab>
+  <Tab title="Intel">
+    Requires the OpenVINO toolkit.
+
+    1. Install the [OpenVINO toolkit](https://www.intel.com/content/www/us/en/developer/tools/openvino-toolkit/overview.html).
+    2. Download the OpenVINO execution provider for ONNX Runtime.
+    3. Set **Preferences > AI > ONNX Runtime library path** to the library path.
+  </Tab>
+  <Tab title="Windows (DirectML)">
+    DirectML works with any DirectX 12 compatible GPU (NVIDIA, AMD, Intel) and is bundled with the official Windows build of darktable.
+
+    No additional installation is needed. If you installed darktable from the official Windows installer, DirectML acceleration is available automatically. Verify it is active:
+
+    ```bash
+    darktable -d ai
+    ```
+
+    Look for `[ai] using DirectML execution provider` in the output.
+  </Tab>
+  <Tab title="macOS (Apple Silicon)">
+    CoreML is bundled in the official macOS build of darktable and activates automatically on Apple Silicon (M1 and later).
+
+    No additional installation is needed. Verify it is active:
+
+    ```bash
+    darktable -d ai
+    ```
+
+    Look for `[ai] using CoreML execution provider` in the output.
+  </Tab>
+</Tabs>
+
+## Debugging AI inference
+
+Print verbose AI inference logs, including model loading, execution provider selection, and per-inference timing:
+
+```bash
+darktable -d ai
+```
+
+This is the first place to look if a model fails to load or inference produces incorrect results.

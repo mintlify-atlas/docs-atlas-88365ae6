@@ -1,0 +1,100 @@
+---
+title: "Keyboard shortcuts"
+description: "Default keyboard shortcuts for the lighttable, darkroom, and image navigation in darktable."
+---
+
+All shortcuts listed here are the defaults. You can remap any shortcut — or add new ones — in **Preferences > Shortcuts**.
+
+Your customized shortcuts are saved to:
+
+```bash
+~/.config/darktable/shortcutsrc
+```
+
+<Note>
+Shortcuts are context-sensitive: lighttable shortcuts only fire when the lighttable is active, darkroom shortcuts only fire when the darkroom is active. A small number of shortcuts work globally across all views.
+</Note>
+
+## Lighttable
+
+Use these shortcuts when browsing and rating images in the lighttable view.
+
+| Key | Action |
+|-----|--------|
+| `0` – `5` | Set star rating (0 removes rating) |
+| `R` | Reject image |
+| `F1` | Set color label: red |
+| `F2` | Set color label: yellow |
+| `F3` | Set color label: green |
+| `F4` | Set color label: blue |
+| `F5` | Set color label: purple |
+| `D` | Open selected image in darkroom |
+| `G` | Go to lighttable |
+| `Ctrl+A` | Select all images |
+| `Ctrl+D` | Deselect all images |
+| `Delete` | Remove selected images from the library |
+
+## Darkroom
+
+Use these shortcuts when editing an image in the darkroom view.
+
+| Key | Action |
+|-----|--------|
+| `L` | Return to lighttable |
+| `Ctrl+Z` | Undo last change |
+| `Ctrl+Y` | Redo |
+| `S` | Toggle soft proofing |
+| `G` | Toggle gamut check |
+| `O` | Toggle overexposure indicator |
+| `B` | Toggle raw overexposure indicator |
+| `F` | Toggle full-screen mode |
+| `Tab` | Hide / show side panels |
+
+## Navigation
+
+These shortcuts work in both the lighttable and darkroom views to move between images.
+
+| Key | Action |
+|-----|--------|
+| `Space` | Next image |
+| `Backspace` | Previous image |
+| `Ctrl+Home` | First image in the current collection |
+| `Ctrl+End` | Last image in the current collection |
+
+## Module shortcuts in the darkroom
+
+Many processing modules have dedicated shortcuts for adjusting their most-used sliders while your cursor is over the canvas. The defaults cover commonly used modules:
+
+| Key | Scroll / drag | Module |
+|-----|--------------|--------|
+| `E` | Scroll | Exposure: exposure value |
+| `F` | Scroll | Filmic RGB: contrast |
+| `F` | Horizontal | Filmic RGB: white relative exposure |
+| `F` | Vertical | Filmic RGB: black relative exposure |
+| `S` | Scroll | Sigmoid: contrast |
+| `C` | Scroll | Channel mixer RGB: temperature |
+| `T` | Scroll | Tone equalizer: mask exposure compensation |
+| `V` | Scroll | Color balance RGB: global vibrance |
+
+These are module-context shortcuts and only activate when the relevant module is open and focused.
+
+## Customizing shortcuts
+
+<Steps>
+  <Step title="Open the shortcut editor">
+    Go to **Preferences > Shortcuts**. The editor lists all actions organized by view and module.
+  </Step>
+  <Step title="Find the action you want to remap">
+    Use the search box at the top of the shortcut list to filter by action name or current key binding.
+  </Step>
+  <Step title="Assign a new key">
+    Double-click the action row and press the key combination you want to assign. darktable warns you if the key is already used by another action in the same context.
+  </Step>
+  <Step title="Save or reset">
+    Changes are saved automatically to `shortcutsrc`. To restore all defaults, click **Reset to defaults** at the bottom of the shortcut editor.
+  </Step>
+</Steps>
+
+<Tip>
+You can assign the same key to multiple actions as long as they belong to different contexts (for example, `G` opens gamut check in the darkroom but goes to the lighttable from the map view). darktable resolves the ambiguity based on which view is currently active.
+</Tip>

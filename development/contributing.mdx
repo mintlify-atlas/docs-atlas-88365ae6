@@ -1,0 +1,129 @@
+---
+title: "Contributing"
+description: "How to contribute code, documentation, translations, and bug reports to the darktable project."
+---
+
+darktable is developed entirely by volunteers. There are many ways to help, and all of them matter.
+
+<CardGroup cols={2}>
+  <Card title="GitHub repository" icon="github" href="https://github.com/darktable-org/darktable">
+    Browse the source, open issues, and submit pull requests.
+  </Card>
+  <Card title="Bug tracker" icon="bug" href="https://github.com/darktable-org/darktable/issues">
+    Report bugs, track known issues, and follow fixes.
+  </Card>
+  <Card title="Developer chat" icon="message-square" href="https://matrix.to/#/#darktable-dev:matrix.org">
+    Join the `#darktable-dev:matrix.org` room on Matrix.
+  </Card>
+  <Card title="Community forum" icon="users" href="https://discuss.pixls.us/c/software/darktable">
+    Ask questions and discuss development on pixls.us.
+  </Card>
+</CardGroup>
+
+## Ways to contribute
+
+- **Code** — fix bugs, implement features, improve performance.
+- **Documentation** — improve the user manual or Lua API docs.
+- **Translations** — translate the UI and documentation into your language.
+- **Bug reports** — detailed reports with reproduction steps save developers significant time.
+- **Testing** — run development builds and verify fixes.
+- **Camera profiles** — submit color and noise profiles for new cameras.
+- **Tutorials and screencasts** — help users learn darktable.
+
+## Code contributions
+
+Before starting significant work, discuss your plan with the team first. This is the single most important step for getting code merged — it avoids duplicated effort and ensures the approach fits the project's direction.
+
+<Steps>
+  <Step title="Open a discussion">
+    Raise your idea in the [Matrix dev channel](https://matrix.to/#/#darktable-dev:matrix.org) or create a GitHub Issue. Wait for feedback before writing large amounts of code.
+  </Step>
+  <Step title="Fork and branch">
+    Fork the repository on GitHub. Create a feature branch from `master`:
+
+    ```bash
+    git checkout -b my-feature
+    ```
+  </Step>
+  <Step title="Write your changes">
+    Follow the coding style described in the [Developer's Guide](https://github.com/darktable-org/darktable/wiki/Developer's-guide#coding-style) on the GitHub wiki. Run `clang-format` on any files you touch if it is available on your system.
+  </Step>
+  <Step title="Commit your work">
+    Write clear, focused commit messages. The first line should be a concise summary (50 characters or fewer). Add a blank line and a longer explanation if needed:
+
+    ```text
+    iop/colorbalancergb: fix hue rotation wrapping at 360°
+
+    The hue wheel was not wrapping correctly when the rotation caused
+    values to go below 0, resulting in visible seams in gradients.
+    ```
+  </Step>
+  <Step title="Submit a pull request">
+    Push your branch to your fork and open a pull request against `darktable-org/darktable:master`. Describe what the PR does and why. Reference any related issues.
+  </Step>
+</Steps>
+
+### Coding style
+
+darktable is written primarily in C. Follow the style of the surrounding code. Key conventions are documented in the [Developer's Guide](https://github.com/darktable-org/darktable/wiki/Developer's-guide) on the GitHub wiki, including:
+
+- Indentation, brace placement, and naming conventions.
+- How to structure new image-processing modules (`iop`).
+- Guidelines for adding new UI controls.
+
+`clang-format` is configured at the repository root. Running it before committing is strongly encouraged.
+
+## Bug reports
+
+Good bug reports dramatically reduce the time it takes to fix issues.
+
+<Info>
+  Include your darktable version (`darktable --version`), operating system and version, GPU model and driver version, and whether the bug reproduces on a clean configuration (`darktable --configdir /tmp/dt-test`).
+</Info>
+
+A useful bug report includes:
+
+1. **darktable version** — exact version string from `--version`.
+2. **Operating system** — distribution, macOS version, or Windows version.
+3. **Steps to reproduce** — the smallest sequence of actions that triggers the bug reliably.
+4. **Expected behavior** — what you expected to happen.
+5. **Actual behavior** — what happened instead, including any error messages.
+6. **Sample RAW file** — attach or link a minimal RAW file if the bug is image-specific.
+
+File reports at [github.com/darktable-org/darktable/issues](https://github.com/darktable-org/darktable/issues).
+
+## Translations
+
+The UI is internationalized using gettext. Translation files live in the `po/` directory of the repository. Transifex is used to manage translations collaboratively — you do not need to edit `.po` files by hand.
+
+To contribute a translation:
+
+1. Join the darktable project on [Transifex](https://www.transifex.com/darktable/).
+2. Select your language and translate strings in the web editor.
+3. Translations are pulled into the repository periodically before releases.
+
+For the **user manual**, translations are maintained in the [dtdocs](https://github.com/darktable-org/dtdocs) repository. For the **Lua API documentation**, see [luadocs](https://github.com/darktable-org/luadocs).
+
+## Documentation
+
+The user manual and Lua API docs live in separate repositories:
+
+<CardGroup cols={2}>
+  <Card title="dtdocs" icon="book" href="https://github.com/darktable-org/dtdocs">
+    User manual source. Submit corrections and new content here.
+  </Card>
+  <Card title="luadocs" icon="code" href="https://github.com/darktable-org/luadocs">
+    Lua scripting API reference.
+  </Card>
+</CardGroup>
+
+## Developer resources
+
+<CardGroup cols={2}>
+  <Card title="Developer's Guide" icon="map" href="https://github.com/darktable-org/darktable/wiki/Developer's-guide">
+    GitHub wiki with coding style, module anatomy, and architecture notes.
+  </Card>
+  <Card title="Development page" icon="wrench" href="https://www.darktable.org/development/">
+    Official development overview on darktable.org.
+  </Card>
+</CardGroup>

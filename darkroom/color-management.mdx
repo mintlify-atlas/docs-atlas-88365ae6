@@ -1,0 +1,132 @@
+---
+title: "Color management"
+description: "How darktable handles ICC profiles, working colour spaces, display calibration, soft proofing, and export colour encoding."
+---
+
+darktable uses a fully ICC-based colour management pipeline built on [Little CMS 2 (LCMS2)](https://www.littlecms.com/). Every stage — input, working space, display, soft-proof, and export — is governed by an ICC profile. The pipeline uses the D50 white point internally for ProPhoto-derived spaces and D65 for Rec. 2020 and sRGB, consistent with the constants defined in `colorspaces.h`.
+
+## Input profiles
+
+When darktable opens an image, it needs to know what colour space the raw sensor data (or JPEG pixels) occupies. The input profile is the first step in transforming that data into a known, absolute colour space.
+
+<AccordionGroup>
+  <Accordion title="Camera embedded ICC profile">
+    Many cameras write an ICC profile tag directly into the raw or JPEG file (`DT_COLORSPACE_EMBEDDED_ICC`). darktable reads this profile automatically and uses it as the input transform. This is common for JPEGs and DNG files from cameras that include embedded profiles.
+  </Accordion>
+
+  <Accordion title="DNG colour matrix">
+    DNG files typically encode a colour calibration matrix (`ColorMatrix1`/`ColorMatrix2`) rather than a full ICC profile. darktable can use this matrix directly (`DT_COLORSPACE_EMBEDDED_MATRIX`) or apply an enhanced or vendor-specific matrix derived from the same source (`DT_COLORSPACE_ENHANCED_MATRIX`, `DT_COLORSPACE_VENDOR_MATRIX`, `DT_COLORSPACE_ALTERNATE_MATRIX`). The standard matrix (`DT_COLORSPACE_STANDARD_MATRIX`) uses darktable's own camera coefficients database as a fallback.
+  </Accordion>
+
+  <Accordion title="Manual input profile selection">
+    In the `color in` module you can override the automatic profile and select any installed ICC profile from disk (`DT_COLORSPACE_FILE`). This is useful when you have a custom camera profile generated with a colour target such as an IT8 or X-Rite ColorChecker. Drop the `.icc` file into `~/.config/darktable/color/in/` and it will appear in the dropdown.
+  </Accordion>
+</AccordionGroup>
+
+The `color in` module (`colorin.c`) performs the conversion from the input profile to the pipeline working space.
+
+## Working colour space
+
+After the `color in` module, all scene-referred processing happens in **linear Rec. 2020 RGB** (D65 white point). This is a wide-gamut, linear-light space large enough to contain virtually any real-world colour without clipping. Internally darktable also works in XYZ and Lab at specific points in the pipeline where those colour models are more appropriate.
+
+The working space is not user-configurable for the scene-referred modules; this constraint ensures that all scene-referred modules receive consistent, physically meaningful input values. Display-referred modules (those after filmic rgb or base curve) operate on the output of the tone mapper, which is typically encoded in a display-referred RGB space.
+
+<Info>
+  Linear Rec. 2020 uses the D65 white point, consistent with the `D65xyY` constant in `colorspaces.h` (`{0.31271, 0.32902, 1.0}`). ProPhoto-based spaces (used in some legacy contexts) use the D50 white point (`D50xyY = {0.34567, 0.35850, 1.0}`).
+</Info>
+
+## White balance and colour calibration
+
+White balance is a colour space transformation, not merely a temperature slider. darktable handles it in two stages:
+
+1. **Raw white balance coefficients** — the `temperature` module (`temperature.c`) applies per-channel multipliers derived from the camera's white balance setting at capture time. This is a linear RGB scaling and must happen before demosaic in Bayer pipelines, or immediately after in X-Trans pipelines.
+
+2. **Colour calibration** — the `color calibration` module (`channelmixerrgb.c`) applies a 3×3 matrix to the scene-linear RGB data. This is the preferred tool for accurate white balance fine-tuning. You can use it in three ways:
+   - **Colour checker calibration**: photograph an X-Rite ColorChecker or IT8 target and let darktable solve the best-fit matrix.
+   - **CAT (Chromatic Adaptation Transform)**: pick a grey or white area in the image and darktable computes the Bradford or CAT16 adaptation matrix automatically.
+   - **Manual matrix input**: enter a 3×3 matrix directly for custom camera profiles.
+
+<Tip>
+  For maximum colour accuracy, use `color calibration` with a photo of an X-Rite ColorChecker Passport taken under the same light as your subject. The solved matrix corrects both white balance and camera colour response deviations simultaneously.
+</Tip>
+
+## Display profiles
+
+darktable must transform the pipeline's output into the colour space of your monitor before sending pixels to the screen. The display profile is configured in **preferences → display**.
+
+| Method | Details |
+|--------|---------|
+| **System profile via colord** | darktable queries the system colour management daemon (colord on Linux, ColorSync on macOS) for the profile associated with the active display. This is the recommended method and works automatically when your monitor has been calibrated and profiled. |
+| **Manual ICC file path** | Specify the path to an `.icc` or `.icm` file directly. Use this when the system colour manager is not available or returns the wrong profile for a secondary display. |
+| **sRGB fallback** | If no profile is found, darktable falls back to sRGB, which is correct for uncalibrated consumer displays. |
+
+The display transform is performed by the `colorout` module (`colorout.c`) at the end of the pipeline. The `DT_COLORSPACES_PROFILE_TYPE_DISPLAY` profile slot holds the active display profile.
+
+A second independent display profile (`DT_COLORSPACES_PROFILE_TYPE_DISPLAY2`) is available for a secondary monitor when darktable's dual-display mode is enabled.
+
+## Soft proofing
+
+Soft proofing simulates how your image will look when printed on a specific printer and paper combination, by rendering the printer's gamut and tonal response in your display's colour space.
+
+To enable soft proofing:
+
+1. Open **View → Soft proofing** or press **Ctrl+S** in the darkroom.
+2. Load a printer ICC profile in **preferences → display → softproof profile**. Your printer driver or RIP software should supply this profile.
+3. darktable converts the pipeline output through the printer profile and back to your display profile using LCMS2, showing what the printer will reproduce.
+
+The soft-proof profile slot is `DT_COLORSPACES_PROFILE_TYPE_SOFTPROOF` in the source.
+
+<Note>
+  Soft proofing accuracy depends entirely on the quality of your printer profile. Use a spectrophotometer-generated profile rather than a generic manufacturer profile for reliable results.
+</Note>
+
+## Gamut check
+
+Gamut check highlights pixels in the output image that fall outside the target gamut — either the display gamut or the soft-proof gamut, depending on which is active.
+
+Enable it via **View → Gamut check** or **Ctrl+G** in the darkroom. Out-of-gamut pixels are displayed in a configurable indicator colour (default: bright magenta). This lets you identify where clipping will occur before committing to a final export.
+
+Use gamut check together with soft proofing to identify highlights or saturated colours that will clip in print and then apply local corrections (for example, a `color balance rgb` instance with a parametric mask on the saturated region) to bring those pixels back into gamut.
+
+## Rendering intents
+
+When darktable converts between two colour spaces, it must decide how to handle colours that exist in the source space but not in the destination space. The **rendering intent** controls this mapping. The available intents are defined in `colorspaces.h` as `dt_iop_color_intent_t`:
+
+| Intent | Value | Behaviour |
+|--------|-------|-----------|
+| **Perceptual** | `DT_INTENT_PERCEPTUAL` (0) | Compresses the entire source gamut into the destination gamut, preserving relative colour relationships. Colours shift but gradients remain smooth. Best for photographs. |
+| **Relative colorimetric** | `DT_INTENT_RELATIVE_COLORIMETRIC` (1) | Clips out-of-gamut colours to the nearest in-gamut boundary. Colours inside both gamuts are reproduced exactly. Best when gamut differences are small. |
+| **Saturation** | `DT_INTENT_SATURATION` (2) | Maximises the saturation of business graphics. Not suitable for photographic work. |
+| **Absolute colorimetric** | `DT_INTENT_ABSOLUTE_COLORIMETRIC` (3) | Like relative colorimetric but without white point compensation. Useful for proofing colours against a specific paper white. |
+
+You select the rendering intent separately for the display transform, the soft-proof transform, and the export transform.
+
+## Export colour profiles
+
+When you export an image, darktable's `colorout` module converts from the working space to the export profile you specify in the export dialog.
+
+<AccordionGroup>
+  <Accordion title="sRGB (default)">
+    The correct choice for images destined for the web, social media, email, or any context where the recipient's colour management capability is unknown. sRGB is the universal interchange colour space for consumer images. darktable uses `DT_COLORSPACE_SRGB` for this.
+  </Accordion>
+
+  <Accordion title="AdobeRGB (1998)">
+    A wider gamut than sRGB, covering approximately 50% of CIE Lab. Use for JPEG or TIFF exports intended for print workflows where the RIP or printer driver is colour managed and can accept AdobeRGB input. Tag the file so downstream applications can honour the profile. darktable uses `DT_COLORSPACE_ADOBERGB`.
+  </Accordion>
+
+  <Accordion title="Linear Rec. 2020">
+    A very wide gamut linear-light space. Use for 16-bit TIFF exports going into a professional grading or compositing application that works in linear light. The `DT_COLORSPACE_LIN_REC2020` entry covers this.
+  </Accordion>
+
+  <Accordion title="Custom ICC file">
+    Select any `.icc` file from disk (`DT_COLORSPACE_FILE`). Place custom profiles in `~/.config/darktable/color/out/` for them to appear in the export dropdown.
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+  Always embed the ICC profile in exported files (the **embed ICC profile** checkbox in the export dialog is on by default). An untagged image is assumed to be sRGB by most applications; if you export in AdobeRGB without embedding the profile, colours will appear desaturated in viewers that apply this assumption.
+</Warning>
+
+## Histogram colour space
+
+The darkroom histogram and the scopes panel (waveform, vectorscope, parade) can display data in different colour spaces. By default the histogram is computed in the display-referred output of the pipeline, which corresponds to `DT_COLORSPACES_PROFILE_TYPE_HISTOGRAM` in the source. You can switch it to the scene-linear working space for evaluating exposure before tone mapping, which is useful in a scene-referred workflow.

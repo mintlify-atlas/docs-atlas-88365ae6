@@ -1,0 +1,154 @@
+---
+title: "Getting started with Lua"
+description: "Write your first darktable Lua script, register a shortcut, and tag images automatically."
+---
+
+## Prerequisites
+
+- darktable built with Lua 5.4 support. Run `darktable --version` and confirm `Lua` appears in the feature list.
+- A text editor and access to your darktable configuration directory (`~/.config/darktable/` on Linux and macOS, `%APPDATA%\darktable\` on Windows).
+
+## Setting up the entry point
+
+<Steps>
+  <Step title="Create the luarc file">
+    darktable loads `~/.config/darktable/luarc` on every startup. Create it if it does not exist:
+
+    ```bash
+    touch ~/.config/darktable/luarc
+    ```
+
+    This file is plain Lua. Everything you write here runs once when darktable initialises.
+  </Step>
+
+  <Step title="Write a Hello World script">
+    Open `luarc` in your editor and add:
+
+    ```lua
+    darktable.print_log("Hello from luarc!")
+    ```
+
+    `darktable.print_log` writes to the terminal (or the darktable log when launched with `-d lua`). It does not show anything in the GUI.
+
+    To show a message in the darktable status bar instead, use `darktable.print`:
+
+    ```lua
+    darktable.print("Lua is running.")
+    ```
+
+    <Note>
+      `darktable.print` shows a brief notification in the GUI status bar (using `dt_control_log` internally). `darktable.print_log` writes only to the debug log and is useful for development output that should not interrupt the user.
+    </Note>
+  </Step>
+
+  <Step title="Restart darktable">
+    Scripts run once at startup. Close darktable and reopen it. If you started darktable from a terminal you will see the `print_log` output there.
+
+    To debug script errors, launch darktable with:
+
+    ```bash
+    darktable -d lua
+    ```
+  </Step>
+
+  <Step title="Load scripts from the lua/ directory">
+    For anything beyond a few lines, place your scripts in `~/.config/darktable/lua/` and load them from `luarc` using `require`:
+
+    ```lua
+    require "my_scripts/auto_tagger"
+    ```
+
+    This loads `~/.config/darktable/lua/my_scripts/auto_tagger.lua`. The `lua/` subdirectory is automatically added to `package.path` by darktable.
+  </Step>
+</Steps>
+
+## Print the filename of the selected image
+
+This snippet reads the current GUI selection and prints each image's full path to the status bar:
+
+```lua
+local images = darktable.gui.selection()
+
+if #images == 0 then
+  darktable.print("No images selected.")
+else
+  for _, img in ipairs(images) do
+    darktable.print(img.path .. "/" .. img.filename)
+  end
+end
+```
+
+Add this to `luarc` (or a required module) and it will run at startup. To run it interactively, wrap it in a shortcut (see below).
+
+## Register a keyboard shortcut
+
+Use `darktable.register_event` with the `"shortcut"` event to bind a function to a keyboard shortcut. The shortcut key itself is assigned later in **Settings → Shortcuts** inside darktable.
+
+```lua
+darktable.register_event(
+  "print_selection",        -- unique name for this shortcut
+  "shortcut",
+  function(event, shortcut)
+    local images = darktable.gui.selection()
+    if #images == 0 then
+      darktable.print("Nothing selected.")
+      return
+    end
+    for _, img in ipairs(images) do
+      darktable.print(img.filename)
+    end
+  end,
+  "Print selected filenames"  -- tooltip shown in the shortcuts dialog
+)
+```
+
+After adding this to `luarc` and restarting, open **Settings → Shortcuts**, search for "Print selected filenames", and assign any key combination you like.
+
+## Tag all selected images automatically
+
+This example creates a tag (or reuses an existing one) and attaches it to every selected image:
+
+```lua
+darktable.register_event(
+  "tag_selected_vacation",
+  "shortcut",
+  function(event, shortcut)
+    local tag = darktable.tags.find("vacation")
+    if not tag then
+      tag = darktable.tags.create("vacation")
+    end
+
+    local images = darktable.gui.selection()
+    for _, img in ipairs(images) do
+      darktable.tags.attach(tag, img)
+    end
+
+    darktable.print("Tagged " .. #images .. " image(s) as 'vacation'.")
+  end,
+  "Tag selection as vacation"
+)
+```
+
+## Add an export storage backend stub
+
+You can add a new destination to darktable's export dialog by registering a storage module. The minimal form requires a name, a per-image callback, and an optional end-of-export callback:
+
+```lua
+darktable.register_storage(
+  "my_custom_storage",          -- internal id
+  "My custom destination",      -- label shown in export dialog
+  function(storage, image, format, filename, number, total, high_quality, extra_data)
+    -- 'filename' is the path to the exported file on disk
+    darktable.print_log("Exported: " .. filename)
+    -- copy, upload, or process the file here
+  end,
+  function(storage, image_table, extra_data)
+    -- called once when all images have been exported
+    darktable.print("Export complete.")
+  end
+)
+```
+
+<Tip>
+  The `filename` argument in the per-image callback points to the temporary file darktable wrote to disk. Move or copy it before the callback returns if your destination is elsewhere.
+</Tip>

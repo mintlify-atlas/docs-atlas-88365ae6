@@ -1,0 +1,337 @@
+---
+title: "Lua events"
+description: "React to darktable actions — imports, view switches, exports, and more — using the Lua event system."
+---
+
+Events let your scripts respond to things that happen inside darktable without polling or blocking. You register a callback function once, and darktable calls it automatically whenever the named event fires.
+
+## Registering an event
+
+```lua
+darktable.register_event(
+  "my_script_name",   -- unique index name for this registration
+  "event-name",       -- the event to listen for
+  function(event, ...) -- callback; extra args depend on the event
+    -- your code here
+  end
+)
+```
+
+The first argument is an index name that uniquely identifies this registration within the event. The second argument is the event name string. The third argument is your callback function.
+
+<Note>
+  Event registrations cannot be removed at runtime — there is no unregister call. If your script needs to conditionally skip its callback, track state in a local variable and guard the body of the function.
+</Note>
+
+---
+
+## Available events
+
+<AccordionGroup>
+
+  <Accordion title="shortcut — user triggers a keyboard shortcut">
+    Fires when the user activates a shortcut that was registered from Lua. This is a **keyed event**: each shortcut registration requires a unique key (the shortcut description), and only the matching callback is called.
+
+    **Signature:** `function(event, shortcut_label)`
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `event` | string | Always `"shortcut"`. |
+    | `shortcut_label` | string | The label string passed at registration time. |
+
+    **Registration:** Pass the tooltip/label string as a fourth argument.
+
+    ```lua
+    darktable.register_event(
+      "rate_selected_five_stars",
+      "shortcut",
+      function(event, shortcut)
+        for _, img in ipairs(darktable.gui.selection()) do
+          img.rating = 5
+        end
+        darktable.print("Rated " .. #darktable.gui.selection() .. " image(s) five stars.")
+      end,
+      "Rate selection five stars"  -- label shown in Settings → Shortcuts
+    )
+    ```
+
+    After restarting darktable, open **Settings → Shortcuts**, search for "Rate selection five stars", and bind a key combination.
+  </Accordion>
+
+  <Accordion title="post-import-image — an image was imported">
+    Fires once for each image after it has been imported into the library. Use this event to auto-tag, apply metadata, or log new arrivals.
+
+    **Signature:** `function(event, image)`
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `event` | string | Always `"post-import-image"`. |
+    | `image` | image object | The newly imported image. |
+
+    ```lua
+    darktable.register_event(
+      "auto_tag_imported",
+      "post-import-image",
+      function(event, image)
+        local tag = darktable.tags.find("new-import")
+        if not tag then
+          tag = darktable.tags.create("new-import")
+        end
+        darktable.tags.attach(tag, image)
+        darktable.print_log("Tagged: " .. image.filename)
+      end
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="post-import-film — a film roll import finished">
+    Fires once after an entire film roll (directory) has finished importing. The callback receives the film object for the newly imported roll.
+
+    **Signature:** `function(event, film)`
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `event` | string | Always `"post-import-film"`. |
+    | `film` | film object | The film roll that was just imported. |
+
+    ```lua
+    darktable.register_event(
+      "log_film_import",
+      "post-import-film",
+      function(event, film)
+        darktable.print_log("Film import complete: " .. tostring(film))
+      end
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="pre-import — import is about to begin">
+    Fires before darktable starts processing an import request. You can use this event to prepare state or log that an import is starting.
+
+    **Signature:** `function(event, import_info)`
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `event` | string | Always `"pre-import"`. |
+    | `import_info` | table | A table with details about the pending import. |
+
+    ```lua
+    darktable.register_event(
+      "log_pre_import",
+      "pre-import",
+      function(event, import_info)
+        darktable.print_log("Import starting...")
+      end
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="intermediate-export-image — an image was written during export">
+    Fires for each image during an export job, after the image has been rendered to disk by the format module but before the storage module's final callback. This is useful for inspecting or processing each exported file while the export is still in progress.
+
+    **Signature:** `function(event, image, export_format, export_filename, number, total)`
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `event` | string | Always `"intermediate-export-image"`. |
+    | `image` | image object | The source image being exported. |
+    | `export_format` | format object | The export format module in use. |
+    | `export_filename` | string | Path to the file written to disk. |
+    | `number` | integer | 1-based index of this image in the export job. |
+    | `total` | integer | Total number of images in the export job. |
+
+    ```lua
+    darktable.register_event(
+      "watch_exports",
+      "intermediate-export-image",
+      function(event, image, format, filename, number, total)
+        darktable.print_log(
+          string.format("[%d/%d] Exported: %s", number, total, filename)
+        )
+      end
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="view-changed — the user switched views">
+    Fires whenever the active view changes (e.g. lighttable → darkroom). Both the old and new view objects are passed to the callback. `old_view` is `nil` when darktable is first starting up and transitions from the initial "none" state.
+
+    **Signature:** `function(event, old_view, new_view)`
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `event` | string | Always `"view-changed"`. |
+    | `old_view` | view object or nil | The view that was active before the switch. `nil` on startup. |
+    | `new_view` | view object | The view that is now active. |
+
+    ```lua
+    darktable.register_event(
+      "view_logger",
+      "view-changed",
+      function(event, old_view, new_view)
+        local old_name = old_view and old_view.id or "none"
+        darktable.print_log(
+          "View changed: " .. old_name .. " → " .. new_view.id
+        )
+      end
+    )
+    ```
+
+    <Tip>
+      The `luarc` system file uses this event to detect when darktable's GUI is fully initialised (transition from `"none"` to `"lighttable"`), making it safe to register UI elements.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="mouse-over-image-changed — hovered image changed in lighttable">
+    Fires in the lighttable view whenever the image under the mouse cursor changes. The callback receives the newly hovered image, or `nil` if the cursor moved off all images.
+
+    **Signature:** `function(event, image)`
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `event` | string | Always `"mouse-over-image-changed"`. |
+    | `image` | image object or nil | The image now under the cursor, or `nil`. |
+
+    ```lua
+    darktable.register_event(
+      "hover_logger",
+      "mouse-over-image-changed",
+      function(event, image)
+        if image then
+          darktable.print_log("Hovering: " .. image.filename)
+        end
+      end
+    )
+    ```
+
+    <Warning>
+      This event fires very frequently while the user moves the mouse. Keep the callback body lightweight to avoid performance issues.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="darkroom-image-loaded — darkroom finished loading an image">
+    Fires after the darkroom view has finished loading an image and the pixel pipeline is ready. Use this to read or modify processing settings once the image is fully available.
+
+    **Signature:** `function(event, view, image)`
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `event` | string | Always `"darkroom-image-loaded"`. |
+    | `view` | view object | The darkroom view object. |
+    | `image` | image object | The image that was loaded. |
+
+    ```lua
+    darktable.register_event(
+      "darkroom_loaded_logger",
+      "darkroom-image-loaded",
+      function(event, view, image)
+        darktable.print_log("Darkroom loaded: " .. image.filename)
+      end
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="selection-changed — the image selection changed">
+    Fires whenever the set of selected images changes in the GUI.
+
+    **Signature:** `function(event)`
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `event` | string | Always `"selection-changed"`. |
+
+    Read the new selection inside the callback using `darktable.gui.selection()`.
+
+    ```lua
+    darktable.register_event(
+      "selection_watcher",
+      "selection-changed",
+      function(event)
+        local sel = darktable.gui.selection()
+        darktable.print_log("Selection now has " .. #sel .. " image(s).")
+      end
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="collection-changed — the active collection changed">
+    Fires when the collection (the set of images displayed in the lighttable) changes due to a filter or sort update.
+
+    **Signature:** `function(event)`
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `event` | string | Always `"collection-changed"`. |
+
+    ```lua
+    darktable.register_event(
+      "collection_watcher",
+      "collection-changed",
+      function(event)
+        darktable.print_log("Collection updated: " .. #darktable.database .. " image(s) visible.")
+      end
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="exit — darktable is shutting down">
+    Fires when darktable is about to exit. Use this event to clean up temporary files, flush logs, or save state to disk.
+
+    **Signature:** `function(event)`
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `event` | string | Always `"exit"`. |
+
+    ```lua
+    darktable.register_event(
+      "cleanup_on_exit",
+      "exit",
+      function(event)
+        darktable.print_log("darktable is exiting. Cleaning up...")
+        -- close file handles, remove temp files, etc.
+      end
+    )
+    ```
+
+    <Note>
+      The `exit` event is registered automatically by darktable's Lua initialisation layer. You can register additional callbacks; they will all be called in registration order.
+    </Note>
+  </Accordion>
+
+</AccordionGroup>
+
+---
+
+## Event state management
+
+Because events cannot be unregistered, use a local flag if you need to disable a callback conditionally:
+
+```lua
+local my_script = {}
+my_script.enabled = true
+
+darktable.register_event(
+  "conditional_tagger",
+  "post-import-image",
+  function(event, image)
+    if not my_script.enabled then return end
+
+    local tag = darktable.tags.find("auto-import")
+    if not tag then tag = darktable.tags.create("auto-import") end
+    darktable.tags.attach(tag, image)
+  end
+)
+
+-- Disable the callback from a shortcut
+darktable.register_event(
+  "toggle_conditional_tagger",
+  "shortcut",
+  function(event, shortcut)
+    my_script.enabled = not my_script.enabled
+    local state = my_script.enabled and "enabled" or "disabled"
+    darktable.print("Auto-tagger " .. state .. ".")
+  end,
+  "Toggle auto-tagger"
+)
+```

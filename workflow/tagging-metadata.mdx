@@ -1,0 +1,109 @@
+---
+title: "Tags and metadata"
+description: "Organize photos with hierarchical tags, ratings, and metadata."
+---
+
+darktable provides several overlapping ways to annotate your images: star ratings, color labels, free-form tags, and structured metadata fields. All of this information is stored in XMP sidecar files and can be used to filter collections.
+
+## Star ratings
+
+Assign a rating of 0–5 stars to selected images.
+
+| Key | Action |
+|-----|--------|
+| `0` | Remove rating (0 stars) |
+| `1`–`5` | Set 1–5 stars |
+| `R` | Reject image (shown as a reject flag) |
+
+You can also click the star display below a thumbnail in the lighttable.
+
+<Tip>
+  Rejected images can be hidden from the lighttable by filtering the collection to exclude rejected images. This is a non-destructive way to cull a shoot.
+</Tip>
+
+## Color labels
+
+Assign a color label to selected images for quick visual grouping.
+
+| Key | Color |
+|-----|-------|
+| `F1` | Red |
+| `F2` | Yellow |
+| `F3` | Green |
+| `F4` | Blue |
+| `F5` | Purple |
+
+Color labels have no fixed meaning — use them however fits your workflow. A common convention is red = reject candidate, green = approved for delivery.
+
+## Hierarchical tags
+
+Tags in darktable use a pipe (`|`) separator to create a hierarchy:
+
+```text
+location|europe|france|paris
+subject|portrait|environmental
+event|wedding|2024
+```
+
+A tag at any level in the hierarchy is independent — applying `location|europe|france` does not automatically apply `location|europe`, but you can filter on partial paths to match all sub-tags.
+
+### Applying tags
+
+1. Select one or more images in the lighttable.
+2. Open the **Tagging** panel in the right panel of the lighttable.
+3. Type a tag name in the input field. Existing tags appear as suggestions.
+4. Press `Enter` or click **Attach** to apply the tag.
+
+To remove a tag, select it in the **Attached tags** list and click **Detach**.
+
+### Auto-applied tags on import
+
+You can configure tags that darktable applies automatically to every imported image:
+
+1. Open **Preferences** → **Import**.
+2. Enter one or more tags in the **Auto-apply tags** field, separated by commas.
+
+<Note>
+  Auto-applied tags are added at import time. Changing this setting does not retroactively tag already-imported images.
+</Note>
+
+## Metadata fields
+
+The **Metadata editor** panel (right panel, lighttable) provides structured fields that map to standard XMP/IPTC metadata:
+
+| Field | Maps to |
+|-------|---------|
+| Title | `dc:title` |
+| Description | `dc:description` |
+| Creator | `dc:creator` |
+| Publisher | `dc:publisher` |
+| Rights | `dc:rights` |
+
+Select one or more images, fill in the fields, and click **Apply**. The values are written to the XMP sidecar.
+
+<Warning>
+  If you select multiple images with different existing values in a field, the field displays as empty. Entering a new value overwrites all selected images.
+</Warning>
+
+## EXIF data
+
+EXIF metadata is embedded in the original file by the camera at capture time and is read-only in darktable. It includes:
+
+- Camera make and model
+- Lens name
+- Aperture, shutter speed, ISO
+- Focal length
+- Capture date and time
+- GPS coordinates (if the camera records them)
+
+You can view EXIF data in the **Image information** panel (left panel, lighttable) when an image is selected.
+
+## How metadata is stored
+
+darktable writes tags, ratings, color labels, and metadata fields to the **XMP sidecar** file (for example, `IMG_0001.CR3.xmp`). For JPEG and some other formats, it can also embed metadata directly into the file.
+
+XMP sidecars are plain XML files you can open in any text editor. This makes your metadata portable and independent of the darktable library database.
+
+<Tip>
+  Back up your XMP files along with your RAW files. The sidecar contains your entire edit history, ratings, and tags — losing it means losing all your organizational work.
+</Tip>

@@ -1,0 +1,427 @@
+---
+title: "Lua API reference"
+description: "Complete reference for the darktable Lua API — database, GUI, image fields, tags, styles, and preferences."
+---
+
+The root of the darktable Lua API is the global `darktable` table. All namespaces and functions are accessed through it.
+
+<Note>
+  The global is `darktable`, not `dt`. Community scripts often alias it with `local dt = require "darktable"`, but the canonical global name is `darktable`.
+</Note>
+
+---
+
+## darktable.database
+
+The database object represents the current collection (the images visible given the active filters). It behaves like a Lua table you can index and measure.
+
+### Accessing images
+
+```lua
+-- Get the total number of images in the current collection
+local count = #darktable.database
+
+-- Access an image by 1-based index
+local img = darktable.database[1]
+darktable.print(img.filename)
+
+-- Iterate over all images
+for i = 1, #darktable.database do
+  local img = darktable.database[i]
+  darktable.print_log(img.path .. "/" .. img.filename)
+end
+```
+
+### darktable.database.import
+
+Import a file or folder into the library.
+
+<ParamField path="path" type="string" required>
+  Absolute path to a file or directory to import.
+</ParamField>
+
+Returns a `film` object if a directory was imported, or an `image` object if a single file was imported.
+
+```lua
+-- Import a single file
+local img = darktable.database.import("/home/user/Pictures/shot.raw")
+
+-- Import an entire folder (creates a film roll)
+local film = darktable.database.import("/home/user/Pictures/2024-07-15")
+```
+
+---
+
+## darktable.gui
+
+### darktable.gui.selection
+
+Get or set the current image selection.
+
+```lua
+-- Get selected images (returns a table of image objects)
+local selected = darktable.gui.selection()
+darktable.print("Selected: " .. #selected .. " images")
+
+-- Set the selection to specific images
+local img1 = darktable.database[1]
+local img2 = darktable.database[2]
+darktable.gui.selection({img1, img2})
+```
+
+### darktable.gui.current_view
+
+Get or set the active view.
+
+```lua
+-- Read the current view
+local view = darktable.gui.current_view()
+darktable.print_log("Current view: " .. view.id)
+
+-- Switch to the darkroom view
+darktable.gui.current_view(darktable.gui.views.darkroom)
+```
+
+### darktable.gui.views
+
+Named view objects available for use with `darktable.gui.current_view()`.
+
+| View | Description |
+|---|---|
+| `darktable.gui.views.lighttable` | The lighttable grid view. |
+| `darktable.gui.views.darkroom` | The darkroom single-image editor. |
+| `darktable.gui.views.map` | The map/geolocation view. |
+| `darktable.gui.views.slideshow` | The slideshow view. |
+| `darktable.gui.views.print` | The print view. |
+
+---
+
+## Image object
+
+An image object is returned by `darktable.database[n]`, `darktable.gui.selection()`, and import events. All fields listed below can be read; fields marked writable can also be assigned.
+
+### Identity and location
+
+<ResponseField name="id" type="integer">
+  Unique numeric ID for this image in the darktable database. Read-only.
+</ResponseField>
+
+<ResponseField name="filename" type="string">
+  The file's base name (e.g. `"IMG_0042.CR2"`). Read-only.
+</ResponseField>
+
+<ResponseField name="path" type="string">
+  The directory containing the file (e.g. `"/home/user/Pictures/2024-07"`). Read-only.
+</ResponseField>
+
+<ResponseField name="duplicate_index" type="integer">
+  Zero-based version index. `0` for the original; increments for each duplicate created in darktable. Read-only.
+</ResponseField>
+
+<ResponseField name="sidecar" type="string">
+  Full path to the XMP sidecar file, including the version suffix. Read-only.
+</ResponseField>
+
+### Rating and labels
+
+<ResponseField name="rating" type="integer">
+  Star rating. Valid values: `-1` (rejected), `0` (unrated), `1`–`5` (stars). Writable.
+</ResponseField>
+
+<ResponseField name="red / yellow / green / blue / purple" type="boolean">
+  Color label state for each of the five label colors. Writable.
+</ResponseField>
+
+```lua
+local img = darktable.database[1]
+
+-- Read rating
+darktable.print_log("Rating: " .. img.rating)
+
+-- Set rating to 3 stars
+img.rating = 3
+
+-- Apply a red color label
+img.red = true
+
+-- Remove the red label
+img.red = false
+```
+
+### EXIF data
+
+All EXIF fields are read-only.
+
+<ResponseField name="exif_maker" type="string">
+  Camera manufacturer (e.g. `"Canon"`).
+</ResponseField>
+
+<ResponseField name="exif_model" type="string">
+  Camera model (e.g. `"EOS R5"`).
+</ResponseField>
+
+<ResponseField name="exif_lens" type="string">
+  Lens identifier string.
+</ResponseField>
+
+<ResponseField name="exif_iso" type="number">
+  ISO sensitivity value.
+</ResponseField>
+
+<ResponseField name="exif_aperture" type="number">
+  Aperture as an f-number (e.g. `2.8`).
+</ResponseField>
+
+<ResponseField name="exif_exposure" type="number">
+  Shutter speed in seconds (e.g. `0.01` for 1/100s).
+</ResponseField>
+
+<ResponseField name="exif_focal_length" type="number">
+  Focal length in millimetres.
+</ResponseField>
+
+<ResponseField name="exif_datetime_taken" type="string">
+  Capture date and time as a string in EXIF format (`"YYYY:MM:DD HH:MM:SS"`). Writable.
+</ResponseField>
+
+```lua
+local img = darktable.database[1]
+darktable.print_log(
+  img.exif_maker .. " " .. img.exif_model ..
+  " | ISO " .. img.exif_iso ..
+  " | f/" .. img.exif_aperture ..
+  " | " .. img.exif_datetime_taken
+)
+```
+
+### Geolocation
+
+<ResponseField name="latitude" type="number">
+  GPS latitude in decimal degrees. Set to `nan` when no GPS data is present. Writable.
+</ResponseField>
+
+<ResponseField name="longitude" type="number">
+  GPS longitude in decimal degrees. Set to `nan` when no GPS data is present. Writable.
+</ResponseField>
+
+<ResponseField name="elevation" type="number">
+  GPS altitude in metres. Set to `nan` when no GPS data is present. Writable.
+</ResponseField>
+
+### Image dimensions
+
+All dimension fields are read-only.
+
+<ResponseField name="width" type="integer">Raw sensor width in pixels.</ResponseField>
+<ResponseField name="height" type="integer">Raw sensor height in pixels.</ResponseField>
+<ResponseField name="final_width" type="integer">Output width after cropping and rotation.</ResponseField>
+<ResponseField name="final_height" type="integer">Output height after cropping and rotation.</ResponseField>
+
+### Image type flags
+
+<ResponseField name="is_raw" type="boolean">
+  `true` if the file is a raw image. Read-only.
+</ResponseField>
+
+<ResponseField name="is_ldr" type="boolean">
+  `true` if the file is a low dynamic range image (JPEG, PNG, etc.). Read-only.
+</ResponseField>
+
+<ResponseField name="is_hdr" type="boolean">
+  `true` if the file is a high dynamic range image. Read-only.
+</ResponseField>
+
+### Image methods
+
+Images also expose methods you can call directly:
+
+```lua
+local img = darktable.database[1]
+
+-- Duplicate the image (without history)
+local dup = img:duplicate()
+
+-- Duplicate with processing history copied
+local dup_with_hist = img:duplicate_with_history()
+
+-- Delete the image from the library
+img:delete()
+
+-- Reset the processing history
+img:reset()
+
+-- Get all tags attached to this image
+local tags = img:get_tags()
+for _, tag in ipairs(tags) do
+  darktable.print_log(tag.name)
+end
+```
+
+---
+
+## darktable.tags
+
+### Creating and finding tags
+
+<ParamField path="darktable.tags.create(name)" type="function">
+  Creates a new tag with the given name and returns the tag object. Raises an error if creation fails.
+</ParamField>
+
+<ParamField path="darktable.tags.find(name)" type="function">
+  Returns the tag object with the given name, or `nil` if no such tag exists.
+</ParamField>
+
+### Attaching and detaching
+
+<ParamField path="darktable.tags.attach(tag, image)" type="function">
+  Attaches `tag` to `image`. The arguments may be given in either order.
+</ParamField>
+
+<ParamField path="darktable.tags.detach(tag, image)" type="function">
+  Removes `tag` from `image`. The arguments may be given in either order.
+</ParamField>
+
+<ParamField path="darktable.tags.get_tags(image)" type="function">
+  Returns a table of all tags attached to `image`.
+</ParamField>
+
+<ParamField path="darktable.tags.get_tagged_images(tag)" type="function">
+  Returns a table of all images that have `tag` attached.
+</ParamField>
+
+### Tag object fields
+
+<ResponseField name="tag.name" type="string">The tag name string. Read-only.</ResponseField>
+<ResponseField name="tag.flags" type="integer">Internal flags bitmask. Read-only.</ResponseField>
+<ResponseField name="tag.synonyms" type="string">Comma-separated synonyms defined for this tag. Read-only.</ResponseField>
+
+```lua
+-- Ensure a tag exists, then attach it to every selected image
+local tag = darktable.tags.find("to-edit")
+if not tag then
+  tag = darktable.tags.create("to-edit")
+end
+
+for _, img in ipairs(darktable.gui.selection()) do
+  darktable.tags.attach(tag, img)
+end
+
+-- Print all tags on the first database image
+local tags = darktable.tags.get_tags(darktable.database[1])
+for _, t in ipairs(tags) do
+  darktable.print_log(t.name)
+end
+```
+
+---
+
+## darktable.styles
+
+### Accessing styles
+
+```lua
+-- Number of styles
+local n = #darktable.styles
+
+-- Access style by index
+local style = darktable.styles[1]
+darktable.print_log(style.name .. ": " .. style.description)
+```
+
+### Style functions
+
+<ParamField path="darktable.styles.create(image, name, description)" type="function">
+  Creates a new style from the current processing history of `image`. Returns the new style object.
+</ParamField>
+
+<ParamField path="darktable.styles.apply(style, image)" type="function">
+  Applies `style` to `image`, appending the style's history stack to the image.
+</ParamField>
+
+<ParamField path="darktable.styles.delete(style)" type="function">
+  Permanently deletes `style` from the library.
+</ParamField>
+
+### Style object fields
+
+<ResponseField name="style.name" type="string">The style name. Read-only.</ResponseField>
+<ResponseField name="style.description" type="string">The style description. Read-only.</ResponseField>
+
+```lua
+local img = darktable.gui.selection()[1]
+if not img then return end
+
+-- Create a style from the current image's history
+local new_style = darktable.styles.create(img, "my-preset", "Created from Lua")
+darktable.print("Created style: " .. new_style.name)
+
+-- Apply an existing style to all selected images
+local style = darktable.styles.find and darktable.styles[1]
+if style then
+  for _, sel_img in ipairs(darktable.gui.selection()) do
+    darktable.styles.apply(style, sel_img)
+  end
+end
+```
+
+---
+
+## darktable.preferences
+
+Preferences let your script persist settings across darktable sessions. They appear in **Settings → Lua options**.
+
+### Registering a preference
+
+You must register a preference before reading or writing it. Call `register` once at script load time.
+
+<ParamField path="darktable.preferences.register(script, name, type, label, tooltip, default)" type="function">
+  Registers a user-visible preference.
+
+  - `script` — a unique namespace string for your script (e.g. `"my_tagger"`).
+  - `name` — the preference key within that namespace.
+  - `type` — one of `"string"`, `"bool"`, `"integer"`, `"float"`, `"enum"`, `"file"`, `"directory"`.
+  - `label` — the label shown in the preferences UI.
+  - `tooltip` — the tooltip shown on hover.
+  - `default` — the default value.
+</ParamField>
+
+### Reading and writing
+
+<ParamField path="darktable.preferences.read(script, name, type)" type="function">
+  Returns the current value of the preference.
+</ParamField>
+
+<ParamField path="darktable.preferences.write(script, name, type, value)" type="function">
+  Writes `value` to the preference and persists it to disk.
+</ParamField>
+
+```lua
+-- Register once at script load
+darktable.preferences.register(
+  "my_tagger",
+  "default_tag",
+  "string",
+  "Default tag name",
+  "Tag applied when no tag is specified",
+  "untagged"
+)
+
+-- Read the preference
+local tag_name = darktable.preferences.read("my_tagger", "default_tag", "string")
+darktable.print_log("Default tag: " .. tag_name)
+
+-- Write a new value
+darktable.preferences.write("my_tagger", "default_tag", "string", "reviewed")
+```
+
+---
+
+## Print functions
+
+| Function | Output destination |
+|---|---|
+| `darktable.print(msg)` | GUI status bar (visible to the user as a notification). |
+| `darktable.print_toast(msg)` | Transient toast overlay in the GUI. |
+| `darktable.print_log(msg)` | Debug log (only visible with `-d lua` or in terminal output). |
+| `darktable.print_error(msg)` | Debug log, prefixed with `LUA ERROR`. |
+| `darktable.print_hinter(msg)` | Hint bar at the bottom of the GUI. |

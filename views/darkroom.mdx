@@ -1,0 +1,151 @@
+---
+title: "Darkroom"
+description: "The darkroom is darktable's non-destructive RAW developer. Every adjustment you make is recorded as a set of parameters — your original file is never modified."
+---
+
+The darkroom opens when you double-click a thumbnail in the lighttable. It shows a single image in the center area and gives you access to the full processing pipeline: over 80 modules for exposure, color, noise reduction, sharpening, masking, and more. To return to the lighttable, press **L**.
+
+## Core concepts
+
+### Pixel pipeline (module stack)
+
+All image processing in the darkroom runs through a fixed-order **pixel pipeline**. Each module in the pipeline receives the pixel data from the module before it, applies its transformation, and passes the result to the next module downstream.
+
+The pipeline runs from top to bottom in the right panel. The order of modules is fixed by design — darktable enforces a physically correct sequence (demosaic → color input profile → tone → color grading → output profile) to prevent the class of color errors that arise from applying operations in the wrong order.
+
+You can enable or disable individual modules using the toggle button in each module header. Disabled modules are bypassed but their parameters are preserved.
+
+### History stack
+
+Every change you make in the darkroom — enabling a module, adjusting a slider, drawing a mask — is appended to the **history stack** for that image. The history stack is displayed in the **history** panel on the left side.
+
+The history stack is persistent: it is stored in darktable's database and in XMP sidecar files. You can navigate back to any earlier state by clicking an entry in the history panel. States below the selected entry are retained; they are not deleted, so you can always move forward again.
+
+<Note>
+  Clicking an earlier history entry and then making a new adjustment discards all history entries that were after the point you jumped back to. If you want a true branch (two independent edits from the same base), create a virtual copy before branching.
+</Note>
+
+**Compressing the history stack** — the history panel provides a **compress** button that collapses the entire history into a single entry representing the current state. This removes all intermediate steps and reduces the size of the XMP sidecar file.
+
+### Non-destructive editing
+
+darktable never writes pixel data back to your original RAW file. All edits are stored as module parameters in the database. When you export or generate a thumbnail, darktable re-runs the pixel pipeline from the RAW pixels every time using the stored parameters.
+
+This means:
+
+- You can freely change any setting at any time
+- Exporting to a different output size rerenders at full quality
+- Undoing any change is always available through the history panel
+
+## Module groups
+
+The right panel shows all processing modules organised into **module groups**, controlled by the group toolbar at the top of the right panel. The default layout uses the **scene-referred workflow** preset, which includes these groups:
+
+| Group | Icon | Typical modules |
+|-------|------|----------------|
+| Basics | Star | Quick-access sliders: exposure, white balance, contrast, saturation |
+| Technical | Wrench | Demosaic, raw noise, lens correction, color input/output profiles |
+| Tone | Histogram | Filmic RGB, tone equalizer, exposure, levels |
+| Color | Palette | Color calibration, color balance RGB, HSL, curves |
+| Correct | Bandage | Haze removal, sharpening, diffuse/sharpen, retouch, rotations |
+| Effects | Sparkle | Vignette, grain, bloom, fringe, watermark, borders |
+
+You can also filter modules by name using the search box at the top of the module groups area, or view only **active** modules — those currently enabled in the pipeline.
+
+The module group layout is fully configurable. You can create your own groups, move modules between groups, or install community presets from **preferences → darkroom → module groups**.
+
+## Panels
+
+The darkroom arranges supporting tools into side panels:
+
+| Panel | Location | Contents |
+|-------|----------|----------|
+| Navigation | Left, top | Zoomed-out overview and zoom controls |
+| Snapshots | Left, upper | Named point-in-time captures of the history state |
+| History | Left, center | Full history stack with undo/redo navigation |
+| Duplicate manager | Left, lower | Create and switch between virtual copies of the image |
+| Scopes | Right or second window | Histogram, waveform, vectorscope, RGB parade |
+| Module groups toolbar | Right, top | Group filter and module search |
+| Processing modules | Right, center | Individual processing modules |
+
+## Histogram and scopes
+
+The **scopes** panel shows a live display of the image's tonal and color distribution. Available views include:
+
+- **Histogram** — RGB and luminance channel distribution
+- **Waveform** — spatial distribution of tone from left to right across the image
+- **RGB parade** — per-channel waveforms stacked vertically
+- **Vectorscope** — chromaticity (hue and saturation) of all pixels plotted on a color wheel
+
+Scopes update live as you move sliders. You can detach the scopes panel into a floating **second window** (via the toolbar icon in the scopes header), which is useful on a two-monitor setup.
+
+## Snapshots
+
+A **snapshot** captures the current rendered state of the image (and the current history position) as a named reference. Up to 10 snapshots can be stored per image.
+
+Once a snapshot exists, you can drag a split-line across the image to compare the snapshot against your current edit side by side. The split can be horizontal or vertical and is toggled from the snapshot panel.
+
+Snapshots are stored in memory only — they are not persisted across darktable sessions.
+
+## Presets
+
+Each module can store named **presets** — saved parameter configurations. To save a preset, click the module header's preset icon (the three-horizontal-lines icon) and select **store preset**. To apply a saved preset, select it from the same menu.
+
+Presets can also be set to **auto-apply** based on EXIF conditions: camera model, lens, ISO range, focal length, and so on. This is commonly used to auto-apply lens corrections for a specific lens or a custom noise reduction baseline for a specific camera.
+
+## Styles
+
+A **style** is a named snapshot of a complete module stack — which modules are enabled and what their parameters are. Styles are more powerful than individual module presets because they affect multiple modules at once.
+
+Common uses:
+
+- Save a complete color grade as a named style and apply it to batches of images
+- Create a "film simulation" style that combines filmic, color balance, and grain settings
+- Share processing looks with other darktable users (styles are exported as `.dtstyle` files)
+
+Styles are managed from **lighttable → styles panel** or applied directly in the darkroom from the **styles** button in the bottom toolbar.
+
+## Copying and pasting history
+
+You can copy the history stack from one image and paste it to one or more other images:
+
+<Steps>
+  <Step title="Open the source image in the darkroom">
+    Develop the image to the desired state.
+  </Step>
+  <Step title="Copy the history">
+    In the **history** panel, click **copy** (or press **Ctrl+C** in the lighttable with the image selected). A dialog lets you select which modules to include in the copy.
+  </Step>
+  <Step title="Select the target images">
+    Return to the lighttable and select the images you want to apply the history to.
+  </Step>
+  <Step title="Paste the history">
+    Click **paste** in the history panel (or press **Ctrl+V**). The selected modules are applied to all selected images.
+  </Step>
+</Steps>
+
+This is the primary mechanism for batch-processing similar images with consistent settings.
+
+## Keyboard shortcuts
+
+```text
+L              Return to lighttable
+F              Toggle full-screen (hide all panels)
+Ctrl+Z         Undo
+Ctrl+Y / Ctrl+Shift+Z   Redo
+Space          Zoom to fit
+Z              Zoom to 100%
+Ctrl+Shift+E   Open export dialog
+```
+
+<CardGroup cols={3}>
+  <Card title="Pipeline reference" icon="layer-group" href="/darkroom/pipeline">
+    Learn how the pixel pipeline processes your image from RAW to output.
+  </Card>
+  <Card title="Modules overview" icon="sliders" href="/darkroom/modules-overview">
+    Browse all available processing modules grouped by category.
+  </Card>
+  <Card title="Masking" icon="wand-magic-sparkles" href="/darkroom/masking">
+    Apply modules selectively using parametric masks, drawn masks, and combinations.
+  </Card>
+</CardGroup>

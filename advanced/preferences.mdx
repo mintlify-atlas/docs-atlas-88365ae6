@@ -1,0 +1,127 @@
+---
+title: "Preferences"
+description: "Configure darktable's interface, processing, storage, and AI settings."
+---
+
+Open preferences from the top menu bar (**Edit > Preferences** on Linux/Windows, **darktable > Preferences** on macOS) or press `Ctrl+P`. Changes take effect immediately unless noted otherwise.
+
+The preferences file is stored at:
+
+```bash
+~/.config/darktable/darktablerc
+```
+
+You can hand-edit this file while darktable is not running. Each line has the form `key=value`.
+
+<AccordionGroup>
+  <Accordion title="General">
+    Controls the application-wide look and feel.
+
+    | Setting | Description |
+    |---------|-------------|
+    | **Interface language** | Language used for all UI text. Requires a restart. |
+    | **Theme** | Choose from built-in themes (dark, light, grey). Affects the entire interface. |
+    | **Font size** | Base font size in points. Increase for HiDPI displays if auto-detection does not work. |
+    | **HiDPI** | When enabled, darktable scales the UI for high-pixel-density screens. Auto-detected on most systems. |
+    | **Proxy raw files** | Display a small embedded JPEG preview while the full raw file is being loaded. Useful on slow storage. |
+    | **Show splash screen at startup** | Toggle the startup splash screen. |
+
+    The **Miscellaneous** tab also contains interface settings for map/geolocation, slideshow, and tag behavior.
+  </Accordion>
+
+  <Accordion title="Lighttable">
+    Controls thumbnail display and image-browsing behavior.
+
+    | Setting | Description |
+    |---------|-------------|
+    | **Thumbnail size** | Default size for thumbnails in the lighttable grid. |
+    | **Overlays: rating** | Show star ratings on thumbnails. |
+    | **Overlays: color label** | Show color label dots on thumbnails. |
+    | **Overlays: filename** | Show the filename below each thumbnail. |
+    | **Thumbnail source** | Whether to use the embedded JPEG from the raw file or darktable's own rendered thumbnail. darktable thumbnails are color-managed but slower to generate. |
+    | **Mouse scroll behavior** | Control whether scrolling in the lighttable zooms the view or scrolls through images. |
+
+    Thumbnail overlays can also be toggled per-session using the overlay button in the lighttable toolbar without changing the preference permanently.
+  </Accordion>
+
+  <Accordion title="Darkroom">
+    Controls the module panel and rendering behavior in the darkroom view.
+
+    | Setting | Description |
+    |---------|-------------|
+    | **Always show modules expanded** | Open all modules in the module panel by default instead of collapsing them. |
+    | **Display profile** | ICC profile used for screen output. Set this to your monitor's profile for accurate soft proofing. |
+    | **Histogram source** | Whether the histogram shows the raw pre-pipeline signal or the final output after all modules. |
+    | **Focus peaking color** | Color of the focus peaking overlay (default: yellow). |
+    | **Prefer focused instance** | When a module has multiple instances, apply keyboard shortcuts to the instance that has focus. |
+  </Accordion>
+
+  <Accordion title="Processing">
+    Controls OpenCL, CPU threading, and memory usage for the pixel pipeline.
+
+    | Setting | Description |
+    |---------|-------------|
+    | **Enable OpenCL** | Toggle GPU acceleration for the pixel pipeline. See [OpenCL GPU acceleration](/advanced/opencl-gpu) for full details. |
+    | **GPU memory headroom** | Amount of VRAM (in MB) kept free to avoid out-of-memory errors. Default: 600 MB. |
+    | **CPU thread count** | Number of CPU threads used for pipeline processing. Defaults to the number of logical cores. |
+    | **Memory limit for tiling** | Maximum RAM (in MB) that darktable uses before switching to tiled processing. Reduce this on systems with limited RAM. |
+    | **Enable AI features** | Enable the AI subsystem (object masking, neural denoising, AI upscaling). See [AI features](/advanced/ai-features). |
+
+    The **OpenCL drivers** sub-section lists all detected OpenCL devices and lets you enable or disable individual GPUs.
+  </Accordion>
+
+  <Accordion title="Storage">
+    Controls the database, XMP sidecar files, and the thumbnail cache.
+
+    | Setting | Description |
+    |---------|-------------|
+    | **XMP sidecar file writing** | **Always**: write XMP after every edit. **Never**: never write XMP. **On change**: write XMP only when metadata or edits change (default). |
+    | **Database location** | Path to the SQLite library database. Moving the database requires updating this path and restarting. |
+    | **Thumbnail cache size** | Maximum disk space (in MB) used for the rendered thumbnail cache. Larger values speed up the lighttable on revisit. |
+
+    <Warning>
+    If you set XMP writing to **Never**, your edits are only stored in darktable's database. A database backup is your only recovery option if the database is lost or corrupted.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="Import">
+    Controls defaults applied when importing new images.
+
+    | Setting | Description |
+    |---------|-------------|
+    | **Default import settings** | Whether to copy, move, or link imported files. |
+    | **Filename template** | Pattern used to rename files on import (supports date tokens such as `$(YEAR)`, `$(MONTH)`, `$(DAY)`). |
+    | **Apply style on import** | Automatically apply a named style to every newly imported image. Leave blank to import with the default style only. |
+  </Accordion>
+
+  <Accordion title="Export">
+    Controls defaults for the export dialog.
+
+    | Setting | Description |
+    |---------|-------------|
+    | **Default export format** | File format selected when you open the export module (JPEG, TIFF, PNG, etc.). |
+    | **Default output path** | Directory pre-filled in the export dialog. Supports the same tokens as the filename template. |
+  </Accordion>
+
+  <Accordion title="AI">
+    Visible only when darktable is built with AI support (`USE_AI=ON`).
+
+    | Setting | Description |
+    |---------|-------------|
+    | **Enable AI features** | Master toggle for the entire AI subsystem. |
+    | **Model storage path** | Directory where downloaded AI models (`.dtmodel` files) are stored. Default: `~/.config/darktable/ai_models/`. |
+    | **ONNX Runtime library path** | Path to a GPU-enabled `libonnxruntime.so` (Linux) or `onnxruntime.dll` (Windows). Leave blank to use the bundled CPU-only runtime. |
+    | **AI model repository** | URL of the JSON manifest that lists available models. Change this only if you host a private model mirror. |
+
+    See [AI features](/advanced/ai-features) for step-by-step setup instructions and GPU acceleration options.
+  </Accordion>
+
+  <Accordion title="Security">
+    Controls network access and script execution.
+
+    | Setting | Description |
+    |---------|-------------|
+    | **Allow scripts to be run** | Enable the Lua scripting engine. Disable if you do not use Lua scripts and want to reduce attack surface. |
+    | **Lua scripts location** | Directory scanned for `.lua` scripts at startup. |
+  </Accordion>
+</AccordionGroup>

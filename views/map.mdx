@@ -1,0 +1,111 @@
+---
+title: "Map view"
+description: "Browse and geotag your photos on an interactive world map. Images with GPS metadata appear as pins on the map, and you can assign coordinates to untagged images by dragging them onto the map or importing a GPX track."
+---
+
+The map view overlays your current collection on an OpenStreetMap-based interactive map. It is the central place in darktable for GPS-related tasks: reviewing where photos were taken, assigning coordinates to images that lack them, and managing saved locations.
+
+<Warning>
+  The map view requires an active internet connection to download map tiles from OpenStreetMap. Without a connection the map canvas stays grey, but any GPS metadata already stored in darktable's database is still accessible from other views.
+</Warning>
+
+## Navigating the map
+
+Standard map navigation controls apply:
+
+- **Scroll** to zoom in and out
+- **Drag** to pan
+- **Double-click** to zoom into a location
+- The on-screen zoom buttons (+ / −) and the map compass are always visible
+
+Images with GPS coordinates embedded in their EXIF data or previously assigned in darktable appear as thumbnail pins on the map. When many images are clustered in the same area, darktable groups them into a single pin showing a count rather than rendering hundreds of overlapping thumbnails.
+
+## Images on the map
+
+Each image pin on the map represents the GPS coordinates stored for that image. Clicking a pin selects the corresponding image and centers the filmstrip on it.
+
+The map view shows only images from the **current collection**. If an image you expect to see is missing, check that your collection filter in the lighttable includes it.
+
+### Thumbnail display modes
+
+Three pin display modes are available from the toolbar:
+
+| Mode | Display |
+|------|---------|
+| Thumbnail | Shows a small rendered thumbnail from darktable's mipmap cache |
+| Count | Shows only a number for grouped pins |
+| None | Shows only location markers without image previews |
+
+## Assigning GPS coordinates manually
+
+Images without GPS data (no embedded coordinates, no previously assigned location) do not appear on the map canvas. To assign coordinates by dragging:
+
+<Steps>
+  <Step title="Open the filmstrip">
+    The filmstrip along the bottom of the map view shows the current collection. Images without GPS data are visible there even though they have no pin on the map.
+  </Step>
+  <Step title="Drag an image from the filmstrip onto the map">
+    Click and drag a thumbnail from the filmstrip and drop it onto the position on the map where the photo was taken. Darktable writes the latitude and longitude to the image's database record and to the XMP sidecar file.
+  </Step>
+  <Step title="Adjust the position if needed">
+    An image pin already on the map can be dragged to a new position to correct its coordinates.
+  </Step>
+</Steps>
+
+## Automatic geotagging from a GPX track
+
+If you carry a GPS device or phone while shooting, you can export a **GPX track file** and have darktable match image timestamps to track points automatically.
+
+<Steps>
+  <Step title="Open the geotagging panel">
+    In the left panel of the map view, expand the **geotagging** panel.
+  </Step>
+  <Step title="Import the GPX file">
+    Click **open GPX file** and select your `.gpx` file. The track is rendered as a coloured line on the map canvas.
+  </Step>
+  <Step title="Review the track table">
+    The panel shows each track segment with its start time, number of track points, and how many images from the collection fall within the segment's time range.
+  </Step>
+  <Step title="Set the time offset if needed">
+    If your camera clock was not synchronised to the GPS device's clock, enter a time offset in the offset field. The panel shows a preview of how many images will be matched at the current offset.
+  </Step>
+  <Step title="Apply">
+    Click **apply** to write coordinates to all matched images. Darktable interpolates between track points to find the exact position for each image's timestamp.
+  </Step>
+</Steps>
+
+<Tip>
+  If the track line appears in the wrong location on the map, verify that your camera's clock was set to the correct time zone before the shoot. A timezone mismatch is the most common reason for GPS track matching to place images in the wrong country.
+</Tip>
+
+## Location management
+
+The **map locations** panel lets you save named geographic areas as bookmarks. A location can be a circle or a rectangle drawn on the map.
+
+### Creating a location
+
+1. Click **new location** in the map locations panel.
+2. A shape (circle or rectangle) appears on the map. Resize and reposition it to cover the area you want to name.
+3. Enter a name and click **save**.
+
+The location is stored in darktable's database and appears in the left-panel location list.
+
+### Using locations as collection filters
+
+Any saved location can be used as a collection filter. When you click a saved location in the panel, the map centers on it and the collection filter can be set to show only images within that boundary.
+
+You can also filter the collection directly from the **collections filter** in the lighttable using the **location** property, which lists all your saved named locations.
+
+## Filtering by geographic area
+
+To see only images from a specific area on the map, zoom and pan to the area of interest. The **filter images to map area** toggle in the toolbar restricts the collection to images whose GPS coordinates fall within the current map viewport. When active, the filmstrip and lighttable collection update dynamically as you pan or zoom the map.
+
+## Panels
+
+| Panel | Location | Contents |
+|-------|----------|----------|
+| Geotagging | Left | GPX track import, time offset, and track/image matching |
+| Map locations | Left | Saved named locations (circles or rectangles on the map) |
+| Map settings | Right | Map source selection and display preferences |
+| Collections filter | Left | Standard collection filter (same as lighttable) |
+| Filmstrip | Bottom | Scrollable strip of all images in the current collection |

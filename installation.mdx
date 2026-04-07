@@ -1,0 +1,229 @@
+---
+title: "Installation"
+description: "Install darktable 5.4.1 on Linux, macOS, or Windows using a pre-built package, or compile from source."
+---
+
+The current stable release is **darktable 5.4.1**.
+
+<Warning>
+  **Upgrading from an older version will migrate your database.** Migration is one-way — once darktable upgrades the library database, it cannot be opened by an older version. darktable automatically backs up your database before migration (for example, to `~/.config/darktable/library.db-pre-3.0.0`). If you need to keep using an older version alongside the new one, see the [test install instructions](#running-a-test-install-alongside-stable) below.
+</Warning>
+
+## Hardware requirements
+
+| Component | Workable minimum | Recommended minimum |
+|---|---|---|
+| RAM | 4 GB | 8 GB |
+| CPU | Intel Pentium 4 (Core 2 on Windows) | Intel Core i5, 4× 2.4 GHz |
+| GPU | None | NVIDIA with 1024 CUDA cores, 4 GB VRAM, OpenCL 1.2 |
+| Free disk space | 250 MB | 1 GB |
+
+A GPU is not mandatory but is strongly recommended for a smoother editing experience. NVIDIA GPUs are recommended because some AMD drivers behave unreliably with certain modules (for example, `bilat`/local contrast).
+
+### AI features — optional hardware
+
+AI features (object masking, neural denoising, upscaling) run on CPU out of the box with no additional software. GPU acceleration requires installing a GPU-enabled build of ONNX Runtime separately:
+
+| Provider | Platforms | Requirements |
+|---|---|---|
+| NVIDIA CUDA | Linux, Windows | Maxwell or newer GPU; CUDA Toolkit 12 or 13; cuDNN 9.x |
+| AMD ROCm | Linux only | RDNA2/CDNA or newer GPU; ROCm 6 or 7; MIGraphX |
+| Intel OpenVINO | Linux, Windows | Gen9+ integrated, Arc discrete, or Meteor Lake+ NPU; Level Zero or OpenCL runtime |
+| Windows DirectML | Windows | Any DirectX 12 compatible GPU — bundled, no extra install |
+| macOS CoreML | macOS | Apple Silicon (M1+), macOS 11+ — bundled, no extra install |
+
+GPU VRAM: 4 GB minimum, 8 GB or more recommended.
+
+---
+
+## Install darktable
+
+<Tabs>
+  <Tab title="Linux">
+
+### Package managers
+
+Most major distributions include darktable in their repositories. For the latest stable release, use the official OBS (Open Build Service) repository.
+
+<Steps>
+  <Step title="Fedora / RHEL / CentOS">
+    Install from the OBS graphics:darktable:stable repository, or install from the distribution repository:
+
+    ```bash
+    sudo dnf install darktable
+    ```
+
+    To install build dependencies for compiling from source:
+
+    ```bash
+    sudo dnf builddep darktable
+    ```
+  </Step>
+  <Step title="openSUSE">
+    Install from the OBS repository or from the distribution:
+
+    ```bash
+    sudo zypper install darktable
+    ```
+
+    To install build dependencies for compiling from source:
+
+    ```bash
+    sudo zypper si -d darktable
+    ```
+  </Step>
+  <Step title="Ubuntu / Debian">
+    Install from the distribution repository:
+
+    ```bash
+    sudo apt install darktable
+    ```
+
+    To install build dependencies for compiling from source, first enable source repositories in **Software & Updates → Ubuntu Software → Source code**, then:
+
+    ```bash
+    sudo apt-get build-dep darktable
+    ```
+  </Step>
+</Steps>
+
+For the latest stable release on any distribution, add the [OBS graphics:darktable:stable repository](https://software.opensuse.org/download.html?project=graphics:darktable:stable&package=darktable).
+
+### Flatpak
+
+<Steps>
+  <Step title="Install from Flathub">
+    Make sure you have Flatpak and the Flathub remote configured, then run:
+
+    ```bash
+    flatpak install flathub org.darktable.Darktable
+    ```
+  </Step>
+  <Step title="Launch darktable">
+    ```bash
+    flatpak run org.darktable.Darktable
+    ```
+  </Step>
+</Steps>
+
+### AppImage
+
+<Steps>
+  <Step title="Download the AppImage">
+    Download `Darktable-5.4.1-x86_64.AppImage` from the [GitHub releases page](https://github.com/darktable-org/darktable/releases/tag/release-5.4.1).
+  </Step>
+  <Step title="Make it executable">
+    ```bash
+    chmod +x Darktable-5.4.1-x86_64.AppImage
+    ```
+  </Step>
+  <Step title="Run darktable">
+    ```bash
+    ./Darktable-5.4.1-x86_64.AppImage
+    ```
+
+    No installation required. The AppImage is self-contained.
+  </Step>
+</Steps>
+
+  </Tab>
+  <Tab title="macOS">
+
+### DMG installer
+
+<Steps>
+  <Step title="Download the disk image for your Mac">
+    - **Apple Silicon (M1, M2, M3, M4):** Download [`darktable-5.4.1-arm64.dmg`](https://github.com/darktable-org/darktable/releases/download/release-5.4.1/darktable-5.4.1-arm64.dmg). Requires macOS 14 (Sonoma) or later.
+    - **Intel:** Download [`darktable-5.4.1-x86_64.dmg`](https://github.com/darktable-org/darktable/releases/download/release-5.4.1/darktable-5.4.1-x86_64.dmg). Requires macOS 15 (Sequoia) or later.
+  </Step>
+  <Step title="Open the disk image">
+    Double-click the downloaded `.dmg` file. A Finder window opens showing the darktable application.
+  </Step>
+  <Step title="Drag darktable to Applications">
+    Drag `darktable.app` to your **Applications** folder. Eject the disk image.
+  </Step>
+  <Step title="Launch darktable">
+    Open **Applications** and double-click **darktable**. On first launch, macOS may show a security prompt — click **Open** to proceed.
+  </Step>
+</Steps>
+
+### Homebrew
+
+<Steps>
+  <Step title="Install Homebrew if needed">
+    ```bash
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    ```
+  </Step>
+  <Step title="Install darktable">
+    ```bash
+    brew install --cask darktable
+    ```
+  </Step>
+  <Step title="Launch darktable">
+    Open **Applications → darktable**, or run:
+
+    ```bash
+    open /Applications/darktable.app
+    ```
+  </Step>
+</Steps>
+
+  </Tab>
+  <Tab title="Windows">
+
+### Win64 installer
+
+<Steps>
+  <Step title="Download the installer">
+    Download [`darktable-5.4.1-win64.exe`](https://github.com/darktable-org/darktable/releases/download/release-5.4.1/darktable-5.4.1-win64.exe) from GitHub releases. Requires Windows 10 or later (64-bit).
+  </Step>
+  <Step title="Run the installer">
+    Double-click the downloaded `.exe` file. If Windows SmartScreen shows a warning, click **More info → Run anyway**. Follow the installer prompts to choose an install location and create a Start menu shortcut.
+  </Step>
+  <Step title="Launch darktable">
+    Open darktable from the **Start menu**, or navigate to your install directory and run `darktable.exe`.
+  </Step>
+</Steps>
+
+<Info>
+  Printing support is not currently implemented on Windows. All other features are available.
+</Info>
+
+  </Tab>
+</Tabs>
+
+---
+
+## Verify your installation
+
+After launching darktable, you can confirm which optional features were compiled in by running:
+
+```bash
+darktable --version
+```
+
+The output lists compile options as `ENABLED` or `DISABLED`. Look for these key features:
+
+| Feature | Output line | Impact if disabled |
+|---|---|---|
+| OpenMP | `OpenMP -> ENABLED` | No CPU multithreading or SIMD — slower processing |
+| OpenCL | `OpenCL -> ENABLED` | No GPU acceleration |
+| Lua | `Lua -> ENABLED` | No scripting or plugin support |
+| Colord | `Colord -> ENABLED` | No automatic display profile detection |
+| gPhoto2 | `gPhoto2 -> ENABLED` | No camera tethering |
+| AI | `AI -> ENABLED` | No AI masking, denoising, or upscaling |
+
+Pre-built packages from the OBS repository and official GitHub releases are built with all of these enabled.
+
+---
+
+## Running a test install alongside stable
+
+If you want to try a development build or a new major release without risking your stable library database, run darktable with a separate configuration directory:
+
+```bash
+darktable --configdir "~/.config/darktable-test"
+```
+
+This keeps the test instance's database and settings completely separate from your stable install at `~/.config/darktable`. In the test instance, set **preferences → storage → XMP sidecar files** to **never** to avoid XMP conflicts with your stable install.

@@ -1,0 +1,145 @@
+---
+title: "Exporting images"
+description: "Save finished images to disk, email, or photo services."
+---
+
+Once you have developed your images, use the export panel to render them to a final format. You can export to local disk, send by email, generate a web gallery, or upload directly to Piwigo.
+
+## Opening the export panel
+
+- In the lighttable, expand the **Export** panel in the left panel.
+- Or press `Ctrl+E` to open the export dialog directly.
+
+## Basic export workflow
+
+<Steps>
+  <Step title="Select your images">
+    In the lighttable, select the images you want to export. You can select multiple images with `Ctrl+click` or `Shift+click`, or press `Ctrl+A` to select all images in the current collection.
+  </Step>
+  <Step title="Choose a storage target">
+    In the export panel, select where the exported files should go. See [Storage targets](#storage-targets) below.
+  </Step>
+  <Step title="Choose an output format">
+    Select the file format and set format-specific options such as quality, bit depth, or compression.
+  </Step>
+  <Step title="Set the output size">
+    Choose a resize mode and enter the target dimensions if you want to resize on export.
+  </Step>
+  <Step title="Configure the filename">
+    Enter a filename template using variables. darktable expands variables like `$(YEAR)` at export time.
+  </Step>
+  <Step title="Click Export">
+    darktable processes each selected image through its develop pipeline and writes the output files.
+  </Step>
+</Steps>
+
+## Storage targets
+
+<Tabs>
+  <Tab title="Local disk">
+    Saves exported files to a folder on your filesystem. This is the most common export target, powered by `disk.c`.
+
+    - **Output folder** — absolute path to the destination directory. darktable creates it if it does not exist.
+    - **On conflict** — choose how to handle a filename that already exists:
+      - **Add unique suffix** — appends a number to avoid overwriting
+      - **Overwrite** — replaces the existing file
+      - **Overwrite if changed** — only replaces if the source has changed
+      - **Skip** — leaves the existing file untouched
+
+    <Tip>
+      Use `$(YEAR)/$(MONTH)` in your output path to automatically organize exports into date-based subfolders.
+    </Tip>
+  </Tab>
+  <Tab title="Email">
+    Exports images to a temporary folder and opens your default email client with the files attached. Useful for quickly sharing a few selects without manually locating the exported files.
+
+    Configure the maximum file size and format in the email storage options. darktable resizes images if needed to stay under the size limit.
+  </Tab>
+  <Tab title="Web gallery">
+    Generates a self-contained HTML gallery from the selected images. darktable writes thumbnails, full-size images, and an `index.html` to a folder you choose. Open `index.html` in a browser to preview, or upload the folder to a web server.
+  </Tab>
+  <Tab title="Piwigo">
+    Uploads images directly to a [Piwigo](https://piwigo.org) photo gallery server using the Piwigo API (`piwigo.c`).
+
+    1. Enter your Piwigo server URL, username, and password.
+    2. Click **Login** to authenticate.
+    3. Select an existing album or create a new one.
+    4. Click **Export** to upload.
+
+    <Note>
+      darktable stores your Piwigo credentials in your system's secure keyring (libsecret on Linux, Keychain on macOS).
+    </Note>
+  </Tab>
+  <Tab title="LaTeX book">
+    Generates a LaTeX document (`latex.c`) that lays out the selected images in a photobook template. Requires a LaTeX installation to compile the output to PDF.
+  </Tab>
+</Tabs>
+
+## Output formats
+
+| Format | Notes |
+|--------|-------|
+| JPEG | Lossy compression. Set quality 0–100 (95 is a good default for delivery). |
+| TIFF | Lossless. Supports 8-bit and 16-bit per channel. |
+| PNG | Lossless. Supports 8-bit and 16-bit per channel. |
+| AVIF | Modern lossy/lossless. Good compression for web delivery. |
+| HEIF | High efficiency format. Wide support on Apple platforms. |
+| JPEG XL | Modern format with both lossless and lossy modes. |
+| WebP | Lossy/lossless. Common for web use. |
+| EXR | HDR/linear floating-point. For VFX and compositing pipelines. |
+| PDF | Embeds the image in a PDF document. |
+| PFM | Portable float map. Simple floating-point HDR format. |
+
+## Resize options
+
+| Mode | Description |
+|------|-------------|
+| No resizing | Export at full resolution |
+| Longest edge | Constrains the longer dimension to a pixel value |
+| Width and height | Constrains both dimensions; darktable maintains aspect ratio |
+| Megapixels | Scales to hit a target megapixel count |
+| Scale factor | Multiply original dimensions by a factor (e.g., 0.5 for half size) |
+
+## Color profile
+
+Choose the output color space under **Profile** in the export panel:
+
+- **sRGB** — default, widest compatibility for web and print
+- **AdobeRGB (1998)** — wider gamut, for print workflows that support it
+- **Display P3** — wider gamut, common on modern Apple displays
+- **Custom ICC** — choose any `.icc` profile installed on your system
+
+<Warning>
+  If your lab or client requires a specific ICC profile, always embed the profile in the output file. Most formats support embedded profiles.
+</Warning>
+
+## Filename variables
+
+Use variables in the **Filename** field to generate meaningful output names automatically:
+
+```text
+$(YEAR)-$(MONTH)-$(DAY)_$(FILENAME)
+```
+
+| Variable | Expands to |
+|----------|------------|
+| `$(YEAR)` | Four-digit year |
+| `$(MONTH)` | Two-digit month |
+| `$(DAY)` | Two-digit day |
+| `$(HOUR)` | Two-digit hour |
+| `$(MINUTE)` | Two-digit minute |
+| `$(FILENAME)` | Original filename without extension |
+| `$(SEQUENCE)` | Auto-incrementing counter across the export batch |
+| `$(MAKER)` | Camera manufacturer |
+| `$(MODEL)` | Camera model |
+| `$(TITLE)` | Title from image metadata |
+
+## Applying a style on export
+
+You can apply a named style to every image during export without modifying your develop history:
+
+1. In the export panel, find the **Style** dropdown.
+2. Select a style (for example, a sharpening or watermark preset).
+3. Choose **Overwrite** or **Append** to control how the style interacts with existing edits.
+
+This is useful for adding output sharpening or a copyright watermark only to exported files.

@@ -1,0 +1,112 @@
+---
+title: "Importing photos"
+description: "Add images to your darktable library from disk or camera."
+---
+
+darktable keeps track of your photos in a library database. Before you can develop or organize images, you need to import them so darktable knows where they are.
+
+## How import works
+
+darktable supports two import modes:
+
+- **In-place** — darktable records the file's current location and leaves it there. Nothing is copied or moved.
+- **Copy** — darktable copies the files to a destination folder you choose, then imports from the new location. You can rename files automatically during the copy using variables.
+
+In both cases, darktable creates an XMP sidecar file next to each RAW file to store edits, ratings, tags, and metadata without modifying the original.
+
+## Supported formats
+
+darktable decodes RAW files through RawSpeed and LibRaw, and also supports common raster and HDR formats:
+
+| Category | Formats |
+|----------|---------|
+| RAW | Camera RAW (via RawSpeed / LibRaw) |
+| Raster | JPEG, TIFF, PNG, WebP |
+| Modern | AVIF, HEIF, JPEG XL |
+| HDR | EXR |
+
+## Basic import workflow
+
+<Steps>
+  <Step title="Open the import dialog">
+    In the lighttable, click **Import** in the top menu bar, or press `Ctrl+I`.
+  </Step>
+  <Step title="Choose your import method">
+    Select **Add to library** (in-place) or **Copy and import** depending on whether you want darktable to move the files.
+  </Step>
+  <Step title="Navigate to your photos">
+    Browse to the folder containing your images. Enable **Include subdirectories** to recurse into nested folders.
+  </Step>
+  <Step title="Configure copy options (copy mode only)">
+    Set the destination folder and filename template. See [Filename variables](#filename-variables) below.
+  </Step>
+  <Step title="Click Import">
+    darktable adds the selected images to the library and generates XMP sidecars for RAW files.
+  </Step>
+</Steps>
+
+## Filesystem vs camera import
+
+<Tabs>
+  <Tab title="From filesystem">
+    Use this method when importing from a folder on disk, an external drive, or a mounted card reader.
+
+    1. Choose **Add to library** or **Copy and import** in the import dialog.
+    2. Browse to the source folder.
+    3. Select individual files or entire folders.
+    4. Enable **Include subdirectories** to import nested folders recursively.
+
+    <Note>
+      In-place import is non-destructive — darktable never modifies your original files.
+    </Note>
+  </Tab>
+  <Tab title="From camera">
+    darktable connects to cameras over USB using **libgphoto2**. This enables importing directly from the camera's memory card without a card reader.
+
+    1. Connect your camera via USB and power it on. Set it to **PTP** or **MTP** mode if prompted.
+    2. Open the import dialog. darktable detects the connected camera and lists it as a source.
+    3. Select the camera in the source list.
+    4. Choose a destination folder and filename template.
+    5. Select the images to import, then click **Import**.
+
+    <Warning>
+      Not all cameras expose tethered capture through libgphoto2. Check the [libgphoto2 supported cameras list](https://libgphoto2.sourceforge.io/supported-cameras.html) if your camera is not detected.
+    </Warning>
+  </Tab>
+</Tabs>
+
+## Filename variables
+
+When copying files, you can rename them using variables that darktable expands at import time:
+
+```text
+$(YEAR)-$(MONTH)-$(DAY)_$(FILENAME)
+```
+
+Common variables:
+
+| Variable | Expands to |
+|----------|------------|
+| `$(YEAR)` | Four-digit year from EXIF date |
+| `$(MONTH)` | Two-digit month |
+| `$(DAY)` | Two-digit day |
+| `$(HOUR)` | Two-digit hour |
+| `$(MINUTE)` | Two-digit minute |
+| `$(FILENAME)` | Original filename without extension |
+| `$(SEQUENCE)` | Auto-incrementing counter |
+| `$(MAKER)` | Camera manufacturer |
+| `$(MODEL)` | Camera model |
+
+<Tip>
+  Use a date-based prefix like `$(YEAR)/$(YEAR)-$(MONTH)-$(DAY)/$(FILENAME)` as your destination path to automatically sort photos into dated subfolders.
+</Tip>
+
+## XMP sidecar files
+
+For RAW files, darktable creates an `.xmp` sidecar alongside the original (for example, `DSC_0001.NEF` gets `DSC_0001.NEF.xmp`). The sidecar stores:
+
+- Develop history (all edits)
+- Star ratings and color labels
+- Tags and metadata
+
+The RAW file itself is never modified. If you delete the XMP, your edits are lost but the original image remains intact.

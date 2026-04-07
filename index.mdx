@@ -1,97 +1,65 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "darktable"
+description: "An open source photography workflow application and non-destructive raw developer — a virtual lighttable and darkroom for photographers."
 ---
 
-## Setting up
+darktable is a free and open source photography workflow application that manages your digital negatives in a database, lets you view them through a zoomable lighttable, and enables you to develop RAW images non-destructively, enhance them, and export them to local or remote storage.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install darktable on Linux, macOS, or Windows — pre-built packages and build-from-source instructions.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quick start" icon="rocket" href="/quickstart">
+    Import your first photos, develop a RAW image in the darkroom, and export the result.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Darkroom processing" icon="sliders" href="/darkroom/pipeline">
+    Understand the pixel pipeline, 100+ processing modules, and non-destructive editing history.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Lua scripting" icon="code" href="/lua/overview">
+    Automate workflows, write plugins, and extend darktable with the Lua scripting API.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Key features
 
-Everything you need to create world-class documentation.
+<CardGroup cols={2}>
+  <Card title="Lighttable" icon="table-cells" href="/views/lighttable">
+    Browse, rate, filter, and organize your photo collection with a fast, zoomable lighttable.
+  </Card>
+  <Card title="Darkroom" icon="circle-half-stroke" href="/views/darkroom">
+    Develop RAW files with a full-featured non-destructive processing pipeline.
+  </Card>
+  <Card title="AI features" icon="brain" href="/advanced/ai-features">
+    AI-powered object masking (SAM2), neural denoising, and image upscaling.
+  </Card>
+  <Card title="GPU acceleration" icon="microchip" href="/advanced/opencl-gpu">
+    OpenCL GPU offloading for real-time processing of demanding modules.
+  </Card>
+  <Card title="Map & geotagging" icon="map" href="/views/map">
+    View and edit GPS metadata, assign locations, and browse by geography.
+  </Card>
+  <Card title="Export" icon="file-export" href="/workflow/exporting">
+    Export to disk, email, web galleries, Piwigo, and more — in multiple formats.
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Get started
 
-## Need inspiration?
+<Steps>
+  <Step title="Install darktable">
+    Download a pre-built package for your operating system from the [installation page](/installation), or compile from source.
+  </Step>
+  <Step title="Import your photos">
+    Use the lighttable's import panel to add a folder of images to your darktable library.
+  </Step>
+  <Step title="Develop a RAW image">
+    Double-click any image to open it in the [darkroom](/views/darkroom). Apply modules from the processing pipeline to develop your image non-destructively.
+  </Step>
+  <Step title="Export your result">
+    Use the export panel in the lighttable to save your finished image in JPEG, TIFF, PNG, or other formats.
+  </Step>
+</Steps>
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Note>
+  darktable stores all edits as metadata — your original RAW files are never modified. You can always revert to the original or compare edit history.
+</Note>

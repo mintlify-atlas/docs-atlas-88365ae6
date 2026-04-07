@@ -1,80 +1,99 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Quick start"
+description: "Go from zero to a developed and exported image in four steps — import photos, open the darkroom, adjust the processing pipeline, and export."
 ---
 
-## Get started in three steps
+This guide walks you through your first complete darktable workflow: importing a photo, developing it in the darkroom, and exporting the result. It assumes you have already [installed darktable](/installation).
 
-Get your documentation site running locally and make your first customization.
+<Tip>
+  If you want to experiment without touching your existing darktable library, launch darktable with a separate configuration directory:
 
-### Step 1: Set up your local environment
+  ```bash
+  darktable --configdir "~/.config/darktable-test"
+  ```
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+  This keeps a completely isolated database and settings alongside your stable install.
+</Tip>
 
-### Step 2: Deploy your changes
+<Steps>
+  <Step title="Launch darktable and land in the lighttable">
+    Start darktable from your application menu or by running `darktable` in a terminal. darktable opens directly into the **lighttable view** — the default home screen where your entire photo library lives.
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    On first launch the lighttable is empty. The toolbar at the top gives you access to collections, filters, and sorting. The panel on the left contains import controls and collection filters; the right panel contains metadata, history, and export.
+  </Step>
+  <Step title="Import photos">
+    To add images to your darktable library:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    1. Click **File → Import** in the menu bar, or use the **Import** button in the left panel of the lighttable.
+    2. Select a folder on disk. darktable scans the folder and adds all supported image files (RAW, JPEG, TIFF, PNG, and more) to its database.
+    3. Alternatively, drag and drop a folder or individual files directly onto the lighttable.
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    Imported images appear as thumbnails. For RAW files that have never been processed in darktable, the thumbnail initially shows the JPEG preview embedded in the RAW file by your camera — this is normal. The thumbnail will update once you open the image in the darkroom.
 
-### Step 3: Go live
+    <Info>
+      darktable automatically creates an **XMP sidecar file** next to each imported image (for example, `IMG_1234.CR3.xmp`). This file stores all your edits and metadata as plain text. Your original RAW files are never modified.
+    </Info>
+  </Step>
+  <Step title="Open an image in the darkroom">
+    Double-click any thumbnail in the lighttable to open it in the **darkroom view**.
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    The darkroom shows a large preview of your image on the left and a vertical stack of processing modules on the right. Modules are applied in a fixed order from bottom to top (the pixel pipeline). Key modules you will encounter immediately include:
+
+    | Module | What it does |
+    |---|---|
+    | `rawprepare` | Decodes raw sensor data and applies black/white point |
+    | `demosaic` | Converts Bayer or X-Trans raw data into a full-color image |
+    | `exposure` | Sets the overall brightness in EV stops |
+    | `temperature` | White balance — sets the color temperature and tint |
+    | `channelmixerrgb` | Color calibration using a color checker or manual matrix |
+    | `filmicrgb` | Maps the high-dynamic-range scene to the output display range |
+    | `colorbalancergb` | Global and per-zone color grading (shadows, midtones, highlights) |
+    | `denoiseprofile` | Noise reduction using a per-camera noise profile |
+    | `sharpen` | Output sharpening |
+    | `colorout` | Converts to the output color profile for export or display |
+
+    Modules with a blue dot on their toggle are active. Click the toggle to enable or disable a module. Click the module header to expand its controls.
+
+    Most RAW images benefit most from adjusting **exposure**, **temperature**, and **filmicrgb** first. The default auto-applied preset in `filmicrgb` already produces a reasonable starting point for most cameras.
+
+    To return to the lighttable at any time, press **L** or click the lighttable icon in the top toolbar.
+  </Step>
+  <Step title="Export your image">
+    When you are happy with your edit, export the image:
+
+    1. Press **L** to return to the lighttable.
+    2. Select your image (click it once to select; it gets a yellow border).
+    3. In the **right panel**, expand the **Export** section.
+    4. Choose your settings:
+       - **Format:** JPEG, TIFF, PNG, AVIF, JPEG XL, EXR, and more.
+       - **Quality:** For JPEG, 95 is a good default for high quality.
+       - **Output path:** Set the directory where exported files will be saved. You can use variables like `$(PICTURES_FOLDER)/darktable_export` or a fixed path.
+       - **Filename:** Defaults to the original filename. You can append a suffix like `_edited`.
+    5. Click **Export** at the bottom of the panel.
+
+    Your developed image is written to disk. The original RAW file and XMP sidecar are untouched.
+
+    <Info>
+      You can select multiple images in the lighttable and export them all at once with the same settings. Use **Ctrl+A** to select all, or hold **Shift** and click to select a range.
+    </Info>
+  </Step>
+</Steps>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
+Now that you have completed your first export, explore the rest of darktable's capabilities:
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Lighttable" icon="table-cells" href="/views/lighttable">
+    Collections, filters, ratings, color labels, and virtual copies.
+  </Card>
+  <Card title="Darkroom processing" icon="circle-half-stroke" href="/darkroom/pipeline">
+    The full pixel pipeline and all 80+ processing modules explained.
+  </Card>
+  <Card title="Masking" icon="draw-polygon" href="/darkroom/masking">
+    Parametric, drawn, and AI-powered object masks for local adjustments.
+  </Card>
+  <Card title="Lua scripting" icon="code" href="/lua/overview">
+    Automate workflows and write export plugins with the Lua API.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

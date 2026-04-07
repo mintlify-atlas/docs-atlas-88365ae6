@@ -1,0 +1,116 @@
+---
+title: "darktable-cli"
+description: "Batch export and process images headlessly from the command line using darktable-cli."
+---
+
+`darktable-cli` is a headless command-line tool that exports images using darktable's full pixel pipeline — the same processing engine as the GUI darkroom. Use it for automated batch exports, scripted workflows, and server-side image processing.
+
+## Basic usage
+
+```bash
+darktable-cli [IMAGE_FILE | IMAGE_FOLDER] [XMP_FILE] DIR [OPTIONS]
+```
+
+- **IMAGE_FILE / IMAGE_FOLDER** — the source image or folder of images to process.
+- **XMP_FILE** — optional; an XMP sidecar to apply. If omitted, darktable uses the XMP already associated with each image in the database.
+- **DIR** — the output directory for exported files.
+
+### Examples
+
+Export a single RAW file to JPEG in the current directory:
+
+```bash
+darktable-cli /path/to/photo.CR3 /path/to/output/
+```
+
+Export all images in a folder:
+
+```bash
+darktable-cli /path/to/shots/ /path/to/output/
+```
+
+Apply a specific XMP sidecar before exporting:
+
+```bash
+darktable-cli /path/to/photo.CR3 /path/to/photo.CR3.xmp /path/to/output/
+```
+
+Apply a saved style and export as TIFF:
+
+```bash
+darktable-cli /path/to/photo.CR3 /path/to/output/ \
+  --style "my-export-style" \
+  --out-ext tiff
+```
+
+## Options
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `--width <px>` | `0` (full) | Maximum output width in pixels. `0` means no resize. |
+| `--height <px>` | `0` (full) | Maximum output height in pixels. `0` means no resize. |
+| `--hq <0\|1>` | `true` | High-quality resampling. Set to `false` for faster, lower-quality downscaling. |
+| `--upscale <0\|1>` | `false` | Allow upscaling when `--width`/`--height` is larger than the source. |
+| `--out-ext <ext>` | from dest or `jpg` | Output file extension (and implicitly the format): `jpg`, `tif`, `png`, `avif`, `jxl`, `exr`, etc. |
+| `--style <name>` | none | Apply a named darktable style from the library before exporting. |
+| `--style-overwrite` | off | When using `--style`, replace the existing history stack instead of appending to it. |
+| `--import <path>` | — | Import an additional file or directory. Can be specified multiple times. |
+| `--apply-custom-presets <0\|1>` | `true` | Apply auto-presets defined in darktable preferences. Disable when running multiple parallel instances. |
+| `--export_masks <0\|1>` | `false` | Export parametric and drawn mask images alongside the main output. |
+| `--icc-type <type>` | `NONE` | Output color profile type (see [ICC types](#icc-types) below). |
+| `--icc-file <file>` | none | Path to a custom ICC profile file (used when `--icc-type FILE`). |
+| `--icc-intent <intent>` | `LAST` | Rendering intent (see [ICC intents](#icc-intents) below). |
+| `--verbose` | off | Print progress and debug information to stderr. |
+| `-v, --version` | — | Print version and compile options, then exit. |
+| `-h, --help [option]` | — | Print usage. Pass `icc-type` or `icc-intent` for the list of valid values. |
+
+## ICC types
+
+Pass one of these values with `--icc-type`:
+
+```
+NONE            SRGB            ADOBERGB        LIN_REC709
+LIN_REC2020     XYZ             LAB             DISPLAY_P3
+REC709          PROPHOTO_RGB    PQ_REC2020      HLG_REC2020
+FILE            EMBEDDED_ICC    EMBEDDED_MATRIX STANDARD_MATRIX
+```
+
+For a custom ICC file, use `--icc-type FILE` together with `--icc-file /path/to/profile.icc`.
+
+## ICC intents
+
+Pass one of these values with `--icc-intent`:
+
+```
+PERCEPTUAL      RELATIVE_COLORIMETRIC      SATURATION      ABSOLUTE_COLORIMETRIC
+```
+
+## Passing darktable core options
+
+Append `--core` followed by any standard darktable startup flag to pass options to the darktable engine:
+
+```bash
+# Disable OpenCL for this export
+darktable-cli photo.CR3 output/ --core --disable-opencl
+
+# Enable verbose AI debug log
+darktable-cli photo.CR3 output/ --core -d ai
+```
+
+<Note>
+  `darktable-cli` shares the same image library database as the GUI. Images imported via the GUI are immediately available to `darktable-cli`, and vice versa. If you run both simultaneously, use separate `--configdir` paths to avoid database conflicts.
+</Note>
+
+## Running multiple instances in parallel
+
+When batch-processing large collections in parallel, disable auto-presets to prevent race conditions on the shared preferences database:
+
+```bash
+darktable-cli /shots/img001.CR3 /output/ --apply-custom-presets false &
+darktable-cli /shots/img002.CR3 /output/ --apply-custom-presets false &
+wait
+```
+
+<Warning>
+  Do not run multiple `darktable-cli` instances against the same `--configdir` without `--apply-custom-presets false`. Concurrent writes to the SQLite library database can cause corruption.
+</Warning>
